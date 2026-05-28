@@ -539,6 +539,61 @@ html,body{width:100%;height:100%;background:var(--bg);color:var(--text);font-fam
 
     <!-- ══ ORTAK SAYFALAR ══ -->
 
+    <!-- İNDİKATÖRLER (hem kripto hem hisse) -->
+    <div class="page scroll-page" id="pg-indicators">
+      <div class="hero wait" id="indHero">
+        <div class="hero-label">Koordineli İndikatör Sinyali</div>
+        <div class="hero-verdict wait" id="indVerdict">YÜKLÜYOR</div>
+        <div class="hero-sub" id="indSub">Veri bekleniyor...</div>
+        <div class="hero-meter"><div class="hero-meter-fill" id="indMeter" style="width:50%;background:var(--gold)"></div></div>
+        <div class="hero-meta" id="indMeta">—</div>
+      </div>
+
+      <div class="sec-title">İndikatör Detayları</div>
+
+      <div class="irow neutral" id="ir-rsi">
+        <div class="ihead"><div class="iname">RSI <sub>14 periyot</sub></div><div class="ibadge neutral" id="ib-rsi">BEKLE</div></div>
+        <div class="ivals"><div class="ival"><div class="ivl">Değer</div><div class="ivn" id="iv-rsi">—</div></div><div class="ival"><div class="ivl">Bölge</div><div class="ivn" id="iz-rsi">—</div></div></div>
+        <div class="ireason" id="irr-rsi">—</div>
+      </div>
+
+      <div class="irow neutral" id="ir-macd">
+        <div class="ihead"><div class="iname">MACD <sub>12·26·9</sub></div><div class="ibadge neutral" id="ib-macd">BEKLE</div></div>
+        <div class="ivals"><div class="ival"><div class="ivl">MACD</div><div class="ivn" id="iv-macd">—</div></div><div class="ival"><div class="ivl">Sinyal</div><div class="ivn" id="iv-msig">—</div></div><div class="ival"><div class="ivl">Hist</div><div class="ivn" id="iv-mhist">—</div></div></div>
+        <div class="ireason" id="irr-macd">—</div>
+      </div>
+
+      <div class="irow neutral" id="ir-bb">
+        <div class="ihead"><div class="iname">Bollinger Bands <sub>20·2σ</sub></div><div class="ibadge neutral" id="ib-bb">BEKLE</div></div>
+        <div class="ivals"><div class="ival"><div class="ivl">Üst</div><div class="ivn" id="iv-bbu">—</div></div><div class="ival"><div class="ivl">Orta</div><div class="ivn" id="iv-bbm">—</div></div><div class="ival"><div class="ivl">Alt</div><div class="ivn" id="iv-bbl">—</div></div></div>
+        <div class="ireason" id="irr-bb">—</div>
+      </div>
+
+      <div class="irow neutral" id="ir-stoch">
+        <div class="ihead"><div class="iname">Stochastic <sub>%K·%D 14,3</sub></div><div class="ibadge neutral" id="ib-stoch">BEKLE</div></div>
+        <div class="ivals"><div class="ival"><div class="ivl">%K</div><div class="ivn" id="iv-sk">—</div></div><div class="ival"><div class="ivl">%D</div><div class="ivn" id="iv-sd">—</div></div></div>
+        <div class="ireason" id="irr-stoch">—</div>
+      </div>
+
+      <div class="irow neutral" id="ir-ema">
+        <div class="ihead"><div class="iname">EMA Trend <sub>20·50</sub></div><div class="ibadge neutral" id="ib-ema">BEKLE</div></div>
+        <div class="ivals"><div class="ival"><div class="ivl">EMA20</div><div class="ivn" id="iv-ema20">—</div></div><div class="ival"><div class="ivl">EMA50</div><div class="ivn" id="iv-ema50">—</div></div></div>
+        <div class="ireason" id="irr-ema">—</div>
+      </div>
+
+      <div class="irow neutral" id="ir-ichi">
+        <div class="ihead"><div class="iname">Ichimoku <sub>9·26·52</sub></div><div class="ibadge neutral" id="ib-ichi">BEKLE</div></div>
+        <div class="ivals"><div class="ival"><div class="ivl">Tenkan</div><div class="ivn" id="iv-it">—</div></div><div class="ival"><div class="ivl">Kijun</div><div class="ivn" id="iv-ik">—</div></div><div class="ival"><div class="ivl">Bulut</div><div class="ivn" id="iv-icloud">—</div></div></div>
+        <div class="ireason" id="irr-ichi">—</div>
+      </div>
+
+      <div class="irow neutral" id="ir-vol">
+        <div class="ihead"><div class="iname">Hacim <sub>20 ort.</sub></div><div class="ibadge neutral" id="ib-vol">BEKLE</div></div>
+        <div class="ivals"><div class="ival"><div class="ivl">Mevcut</div><div class="ivn" id="iv-vcur">—</div></div><div class="ival"><div class="ivl">Oran</div><div class="ivn" id="iv-vratio">—</div></div></div>
+        <div class="ireason" id="irr-vol">—</div>
+      </div>
+    </div>
+
     <!-- AI -->
     <div class="page scroll-page" id="pg-ai">
       <div class="aicard">
@@ -560,7 +615,7 @@ html,body{width:100%;height:100%;background:var(--bg);color:var(--text);font-fam
 // ══════════════════════════════════════
 // !!! API KEY BURAYA !!!
 // Finnhub'dan aldığınız key'i buraya yapıştırın:
-var FINNHUB_KEY = 'd8berlhr01qu2eqh1800d8berlhr01qu2eqh180g';
+var FINNHUB_KEY = 'BURAYA_FINNHUB_KEYINIZ';
 // ══════════════════════════════════════
 
 // STATE
@@ -630,6 +685,7 @@ function buildNav(mode){
       {id:'chart',icon:'📈',label:'Grafik'},
       {id:'flow',icon:'🌊',label:'Akış'},
       {id:'setup',icon:'🎯',label:'Setup'},
+      {id:'indicators',icon:'🔬',label:'İndiktr'},
       {id:'anomaly',icon:'⚡',label:'Anormal'},
       {id:'ai',icon:'🤖',label:'AI'}
     ];
@@ -638,6 +694,7 @@ function buildNav(mode){
       {id:'chart',icon:'📈',label:'Grafik'},
       {id:'summary',icon:'📊',label:'Özet'},
       {id:'fundamentals',icon:'💎',label:'Temel'},
+      {id:'indicators',icon:'🔬',label:'İndiktr'},
       {id:'earnings',icon:'📅',label:'Earnings'},
       {id:'insider',icon:'🏛',label:'Analist'},
       {id:'ai',icon:'🤖',label:'AI'}
@@ -683,10 +740,18 @@ function go(){var r=document.getElementById('symInput').value.trim().toUpperCase
 // ══════════════════════════════════════
 // TV
 // ══════════════════════════════════════
+// BIST hisse tespiti — ABD sembolleri genelde bilinen listede, gerisi BIST varsayılır
+var US_STOCKS=['AAPL','TSLA','NVDA','AMZN','GOOGL','GOOG','MSFT','META','NFLX','AMD','INTC','BABA','DIS','JPM','V','MA','PYPL','UBER','COIN','PLTR','SOFI','NIO','F','GM','BA','WMT','KO','PEP','MCD','NKE','SBUX','CSCO','ORCL','CRM','ADBE','QCOM','TXN','AVGO','MU','SPY','QQQ','VOO','ARKK','GME','AMC','BB','NOK','T','VZ','XOM','CVX','PFE','MRNA','JNJ','UNH','HD','LOW','COST','TGT','C','BAC','WFC','GS','MS','BRK','ABNB','SHOP','SQ','SNAP','PINS','RBLX','DKNG','LCID','RIVN'];
+function isBIST(s){return US_STOCKS.indexOf(s.toUpperCase())===-1;}
+
 function loadTV(){
   var tsym;
   if(currentMode==='crypto'){tsym='KRAKEN:'+sym+'USD';}
-  else{tsym=sym;}
+  else{
+    // Hisse: BIST mi ABD mi?
+    if(isBIST(sym)){tsym='BIST:'+sym;}
+    else{tsym=sym;}
+  }
   var intv=currentMode==='crypto'?tvIntv:'D';
   document.getElementById('tvf').src='https://s.tradingview.com/widgetembed/?symbol='+encodeURIComponent(tsym)+'&interval='+intv+'&hidesidetoolbar=1&hidetoptoolbar=0&symboledit=1&saveimage=0&studies=BB%40tv-basicstudies%1FMACD%40tv-basicstudies%1FRSI%40tv-basicstudies&theme=dark&style=1&timezone=Europe%2FIstanbul&locale=tr';
 }
@@ -830,18 +895,59 @@ async function loadInd(){
     renderCrypto();
   }
   else if(currentMode==='stock'){
-    var ok=await fetchStock();
-    if(ok){
-      setStatus('ok','Finnhub · '+sym);
-      renderStock();
-      // 60 saniyede bir güncelle
-      pollTimer=setInterval(async function(){
-        await fetchStock();renderStock();
-      },60000);
+    if(isBIST(sym)){
+      // ── BIST: Stooq'tan veri çek, teknik analiz yap ──
+      setStatus('wait','BIST · '+sym);
+      var ok=await fetchBIST();
+      if(ok){
+        setStatus('ok','BIST · '+sym);
+        renderBIST();
+        pollTimer=setInterval(async function(){
+          var f=await fetchBIST();if(f)renderBIST();
+        },60000);
+      }else{
+        setStatus('sim','BIST · '+sym+' (grafik)');
+        renderBISTNoData();
+      }
     }else{
-      setStatus('err','Hata');
+      // ── ABD: Finnhub tam veri ──
+      var ok=await fetchStock();
+      if(ok){
+        setStatus('ok','Finnhub · '+sym);
+        renderStock();
+        pollTimer=setInterval(async function(){
+          await fetchStock();renderStock();
+        },60000);
+      }else{
+        setStatus('err','Hata');
+      }
     }
   }
+}
+
+// ── BIST VERİ ÇEKME (Stooq) ──
+async function fetchBIST(){
+  candles=[];
+  // Stooq Türk hisse formatı: sembol.tr
+  var url='https://stooq.com/q/d/l/?s='+sym.toLowerCase()+'.tr&i=d';
+  try{
+    var r=await fetch(url,{signal:AbortSignal.timeout(10000)});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    var txt=await r.text();
+    // CSV: Date,Open,High,Low,Close,Volume
+    var lines=txt.trim().split('\n');
+    if(lines.length<20)throw new Error('az veri');
+    candles=[];
+    for(var i=1;i<lines.length;i++){
+      var parts=lines[i].split(',');
+      if(parts.length<5)continue;
+      var o=parseFloat(parts[1]),h=parseFloat(parts[2]),l=parseFloat(parts[3]),c=parseFloat(parts[4]),v=parseFloat(parts[5])||0;
+      if(isNaN(c))continue;
+      candles.push({t:new Date(parts[0]).getTime()/1000,o:o,h:h,l:l,c:c,v:v});
+    }
+    candles=candles.slice(-220);
+    return candles.length>=30;
+  }catch(e){console.error('BIST veri hatası:',e);return false;}
 }
 
 function load(){loadTV();loadInd();}
@@ -853,6 +959,9 @@ function calcRSI(c,p){p=p||14;if(c.length<p+1)return[];var g=[],l=[];for(var i=1
 function ema(v,p){var k=2/(p+1),e=[],s=0,cnt=0;for(var i=0;i<v.length;i++){if(v[i]==null){e.push(null);continue;}if(cnt<p){s+=v[i];cnt++;e.push(cnt===p?s/p:null);}else e.push(v[i]*k+e[e.length-1]*(1-k));}return e;}
 function calcMACD(c){var e12=ema(c,12),e26=ema(c,26);var ml=e12.map(function(v,i){return v!=null&&e26[i]!=null?v-e26[i]:null;});var s9=ema(ml.filter(function(v){return v!=null;}),9),sf=[],si=0;for(var i=0;i<ml.length;i++){if(ml[i]==null)sf.push(null);else{sf.push(s9[si]||null);si++;}}return{ml:ml,sf:sf,hist:ml.map(function(v,i){return v!=null&&sf[i]!=null?v-sf[i]:null;})};}
 function calcATR(cs,p){p=p||14;if(cs.length<2)return 0;var trs=[];for(var i=1;i<cs.length;i++){trs.push(Math.max(cs[i].h-cs[i].l,Math.abs(cs[i].h-cs[i-1].c),Math.abs(cs[i].l-cs[i-1].c)));}return trs.slice(-p).reduce(function(a,b){return a+b;})/Math.min(p,trs.length);}
+function calcBB(c,p,m){p=p||20;m=m||2;var u=[],md=[],lo=[];for(var i=0;i<c.length;i++){if(i<p-1){u.push(null);md.push(null);lo.push(null);continue;}var sl=c.slice(i-p+1,i+1),mn=sl.reduce(function(a,b){return a+b;})/p;var sd=Math.sqrt(sl.map(function(v){return(v-mn)*(v-mn);}).reduce(function(a,b){return a+b;})/p);u.push(mn+m*sd);md.push(mn);lo.push(mn-m*sd);}return{u:u,md:md,lo:lo};}
+function calcStoch(cs,kp,dp){kp=kp||14;dp=dp||3;var k=[];for(var i=0;i<cs.length;i++){if(i<kp-1){k.push(null);continue;}var sl=cs.slice(i-kp+1,i+1),hh=Math.max.apply(null,sl.map(function(c){return c.h;})),ll=Math.min.apply(null,sl.map(function(c){return c.l;}));k.push(hh===ll?50:(cs[i].c-ll)/(hh-ll)*100);}var dc=ema(k.filter(function(v){return v!=null;}),dp),d=[],di=0;for(var i=0;i<k.length;i++){if(k[i]==null)d.push(null);else{d.push(dc[di]||null);di++;}}return{k:k,d:d};}
+function calcIchi(cs){function mHL(a,p){return a.map(function(c,i){if(i<p-1)return null;var sl=a.slice(i-p+1,i+1);return(Math.max.apply(null,sl.map(function(c){return c.h;}))+Math.min.apply(null,sl.map(function(c){return c.l;})))/2;});}var t=mHL(cs,9),k=mHL(cs,26);return{t:t,k:k,ssa:t.map(function(v,i){return v!=null&&k[i]!=null?(v+k[i])/2:null;}),ssb:mHL(cs,52)};}
 function fp(n){if(n==null||isNaN(n))return'—';if(n>=10000)return Math.round(n).toLocaleString('tr-TR');if(n>=1000)return n.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2});if(n>=1)return n.toFixed(4);return n.toFixed(6);}
 function fmtBig(n){if(n==null||isNaN(n))return'—';if(Math.abs(n)>=1e12)return(n/1e12).toFixed(2)+'T';if(Math.abs(n)>=1e9)return(n/1e9).toFixed(2)+'B';if(Math.abs(n)>=1e6)return(n/1e6).toFixed(2)+'M';if(Math.abs(n)>=1e3)return(n/1e3).toFixed(2)+'K';return n.toFixed(2);}
 function pad(n){return String(n).padStart(2,'0');}
@@ -918,6 +1027,8 @@ function renderCrypto(){
     showToast((setup.direction==='LONG'?'🟢 GÜÇLÜ LONG! ':'🔴 GÜÇLÜ SHORT! ')+setup.score+'/8 koşul',setup.direction==='LONG'?'long-t':'short-t',5000);
   }
   prevSigs._cryptoSig=setup.score;
+
+  renderIndicators();
 }
 
 function calcSetup(candles,closes,price,rv,mv,sv,hv,hpv,atr,e20,e50,volRatio,ch24,mr){
@@ -1173,6 +1284,9 @@ function renderStock(){
   document.getElementById('summaryMeta').textContent=sym+' · '+(stockData.profile?stockData.profile.name:'—');
   fundData.score=fPct;
 
+  // İndikatörler (Finnhub candle verisi varsa)
+  if(candles&&candles.length>=30)renderIndicators();
+
   // ── EARNINGS ──
   if(fundData.nextEarnings){
     var ne=fundData.nextEarnings;
@@ -1261,6 +1375,245 @@ function setMetric(id,val,quality,subId,subText){
 }
 
 // ══════════════════════════════════════
+// İNDİKATÖRLER (hem kripto hem hisse)
+// ══════════════════════════════════════
+function setIndSig(id,sig){
+  var row=document.getElementById('ir-'+id);
+  var badge=document.getElementById('ib-'+id);
+  if(!row||!badge)return;
+  row.className='irow '+(sig==='AL'?'buy':sig==='SAT'?'sell':'neutral');
+  badge.className='ibadge '+(sig==='AL'?'buy':sig==='SAT'?'sell':'neutral');
+  badge.textContent=sig;
+}
+
+function renderIndicators(){
+  if(!candles||candles.length<30)return;
+  var closes=candles.map(function(c){return c.c;}),price=closes[closes.length-1];
+  var isTL=(currentMode==='stock'&&isBIST(sym));
+  var unit=isTL?' TL':(currentMode==='stock'?' $':'');
+
+  var buyCount=0,sellCount=0;
+
+  // RSI
+  var ra=calcRSI(closes),rv=ra[ra.length-1],rpv=ra[ra.length-2];
+  if(rv!=null){
+    document.getElementById('iv-rsi').textContent=rv.toFixed(1);
+    var zone=rv>70?'Aşırı Alım':rv<30?'Aşırı Satım':'Normal';
+    var zel=document.getElementById('iz-rsi');zel.textContent=zone;zel.style.color=rv>70?'var(--red2)':rv<30?'var(--green2)':'var(--text2)';
+    var rsig=rv<35?'AL':rv>65?'SAT':'BEKLE';
+    setIndSig('rsi',rsig);if(rsig==='AL')buyCount++;else if(rsig==='SAT')sellCount++;
+    document.getElementById('irr-rsi').textContent=rv>70?'Aşırı alım bölgesi ('+rv.toFixed(1)+') — düzeltme riski var.':rv<30?'Aşırı satım bölgesi ('+rv.toFixed(1)+') — toparlanma potansiyeli.':'Nötr bölge ('+rv.toFixed(1)+') — '+(rv>50?'yükseliş momentumu hafif.':'düşüş baskısı hafif.');
+  }
+
+  // MACD
+  var mr=calcMACD(closes),mv=mr.ml[mr.ml.length-1],sv=mr.sf[mr.sf.length-1],hv=mr.hist[mr.hist.length-1],mlp=mr.ml[mr.ml.length-2],sfp=mr.sf[mr.sf.length-2];
+  if(mv!=null&&sv!=null){
+    document.getElementById('iv-macd').textContent=mv.toFixed(4);
+    document.getElementById('iv-msig').textContent=sv.toFixed(4);
+    var hel=document.getElementById('iv-mhist');hel.textContent=hv!=null?hv.toFixed(4):'—';hel.style.color=hv>0?'var(--green2)':'var(--red2)';
+    var bX=mv>sv&&mlp!=null&&mlp<=sfp,beX=mv<sv&&mlp!=null&&mlp>=sfp;
+    var msig=bX?'AL':beX?'SAT':mv>sv?'AL':'SAT';
+    setIndSig('macd',msig);if(msig==='AL')buyCount++;else if(msig==='SAT')sellCount++;
+    document.getElementById('irr-macd').textContent=bX?'🔥 Yükseliş kesişimi! MACD sinyali yukarı kesti.':beX?'⚠️ Düşüş kesişimi! MACD sinyali aşağı kesti.':mv>sv?'MACD sinyal çizgisi üzerinde — yükseliş momentumu.':'MACD sinyal çizgisi altında — düşüş momentumu.';
+  }
+
+  // Bollinger
+  var br=calcBB(closes),bbu=br.u[br.u.length-1],bbm=br.md[br.md.length-1],bbl=br.lo[br.lo.length-1],pp=closes[closes.length-2];
+  if(bbu!=null){
+    document.getElementById('iv-bbu').textContent=fp(bbu);
+    document.getElementById('iv-bbm').textContent=fp(bbm);
+    document.getElementById('iv-bbl').textContent=fp(bbl);
+    var pct=(price-bbl)/(bbu-bbl)*100;
+    var cu=price>bbm&&pp<=bbm,cd=price<bbm&&pp>=bbm;
+    var bbsig=price<bbl?'AL':price>bbu?'SAT':cu?'AL':cd?'SAT':'BEKLE';
+    setIndSig('bb',bbsig);if(bbsig==='AL')buyCount++;else if(bbsig==='SAT')sellCount++;
+    document.getElementById('irr-bb').textContent=price>bbu?'Üst bandın üzerinde (%'+pct.toFixed(0)+') — aşırı uzama.':price<bbl?'Alt bandın altında (%'+pct.toFixed(0)+') — aşırı satım.':cu?'Orta bandı yukarı geçti — üst banda hareket beklentisi.':cd?'Orta bandı aşağı geçti — alt banda baskı.':'Bant içinde (%'+pct.toFixed(0)+' konumda).';
+  }
+
+  // Stochastic
+  var st=calcStoch(candles),kv=st.k[st.k.length-1],dv=st.d[st.d.length-1],kpv=st.k[st.k.length-2],dpv=st.d[st.d.length-2];
+  if(kv!=null){
+    document.getElementById('iv-sk').textContent=kv.toFixed(1);
+    document.getElementById('iv-sd').textContent=dv!=null?dv.toFixed(1):'—';
+    var kXu=kv>dv&&kpv!=null&&kpv<=(dpv||0)&&kv<40,kXd=kv<dv&&kpv!=null&&kpv>=(dpv||0)&&kv>60;
+    var ssig=kv<20||kXu?'AL':kv>80||kXd?'SAT':'BEKLE';
+    setIndSig('stoch',ssig);if(ssig==='AL')buyCount++;else if(ssig==='SAT')sellCount++;
+    document.getElementById('irr-stoch').textContent=kXu?'🔥 AL kesişimi! %K, %D\'yi yukarı kesti.':kXd?'⚠️ SAT kesişimi! %K, %D\'yi aşağı kesti.':kv<20?'Aşırı satım bölgesi (%K='+kv.toFixed(1)+').':kv>80?'Aşırı alım bölgesi (%K='+kv.toFixed(1)+').':'Nötr (%K='+kv.toFixed(1)+').';
+  }
+
+  // EMA Trend
+  var ema20arr=ema(closes,20),ema50arr=ema(closes,50);
+  var e20=ema20arr[ema20arr.length-1],e50=ema50arr[ema50arr.length-1];
+  if(e20&&e50){
+    document.getElementById('iv-ema20').textContent=fp(e20);
+    document.getElementById('iv-ema50').textContent=fp(e50);
+    var esig=price>e20&&e20>e50?'AL':price<e20&&e20<e50?'SAT':'BEKLE';
+    setIndSig('ema',esig);if(esig==='AL')buyCount++;else if(esig==='SAT')sellCount++;
+    document.getElementById('irr-ema').textContent=esig==='AL'?'Güçlü yükseliş trendi — fiyat>EMA20>EMA50.':esig==='SAT'?'Güçlü düşüş trendi — fiyat<EMA20<EMA50.':'Karışık trend — EMA\'lar net yön vermiyor.';
+  }
+
+  // Ichimoku
+  var ic=calcIchi(candles),n=candles.length-1,it=ic.t[n],ik=ic.k[n],issa=ic.ssa[n],issb=ic.ssb[n];
+  if(it!=null&&ik!=null){
+    document.getElementById('iv-it').textContent=fp(it);
+    document.getElementById('iv-ik').textContent=fp(ik);
+    var ct=issa!=null&&issb!=null?Math.max(issa,issb):null,cb=issa!=null&&issb!=null?Math.min(issa,issb):null;
+    var cs2=ct!=null?(price>ct?'Üstünde ↑':price<cb?'Altında ↓':'İçinde ~'):'—';
+    var cel=document.getElementById('iv-icloud');cel.textContent=cs2;cel.style.color=cs2.indexOf('↑')>-1?'var(--green2)':cs2.indexOf('↓')>-1?'var(--red2)':'var(--yellow)';
+    var isig=ct!=null&&price>ct&&it>ik?'AL':cb!=null&&price<cb&&it<ik?'SAT':'BEKLE';
+    setIndSig('ichi',isig);if(isig==='AL')buyCount++;else if(isig==='SAT')sellCount++;
+    document.getElementById('irr-ichi').textContent=isig==='AL'?'Güçlü yükseliş — fiyat bulutun üstünde, Tenkan>Kijun.':isig==='SAT'?'Güçlü düşüş — fiyat bulutun altında, Tenkan<Kijun.':'Belirsizlik — fiyat bulut bölgesinde.';
+  }
+
+  // Hacim
+  var curV=candles[candles.length-1].v,avgV=candles.slice(-20).reduce(function(s,c){return s+c.v;},0)/20;
+  var volRatio=avgV>0?curV/avgV:1;
+  document.getElementById('iv-vcur').textContent=curV>1e6?(curV/1e6).toFixed(2)+'M':curV>1000?(curV/1000).toFixed(1)+'K':curV.toFixed(0);
+  document.getElementById('iv-vratio').textContent='%'+(volRatio*100).toFixed(0);
+  var priceUp=closes[closes.length-1]>closes[closes.length-2];
+  var vsig=volRatio>1.3&&priceUp?'AL':volRatio>1.3&&!priceUp?'SAT':'BEKLE';
+  setIndSig('vol',vsig);if(vsig==='AL')buyCount++;else if(vsig==='SAT')sellCount++;
+  document.getElementById('irr-vol').textContent=volRatio>1.3?'Yüksek hacim (%'+(volRatio*100).toFixed(0)+') + fiyat '+(priceUp?'yukarı — alıcı baskısı.':'aşağı — satıcı baskısı.'):'Normal hacim (%'+(volRatio*100).toFixed(0)+') — net teyit yok.';
+
+  // ── KOORDİNELİ SİNYAL HERO ──
+  var total=7,ntrCount=total-buyCount-sellCount;
+  var score=Math.round((buyCount*100+ntrCount*50)/total);
+  var verdict,vclass,vcolor;
+  if(buyCount>=5){verdict='GÜÇLÜ AL';vclass='long';vcolor='var(--green2)';}
+  else if(buyCount>sellCount&&buyCount>=3){verdict='AL EĞİLİMİ';vclass='long';vcolor='var(--green2)';}
+  else if(sellCount>=5){verdict='GÜÇLÜ SAT';vclass='short';vcolor='var(--red2)';}
+  else if(sellCount>buyCount&&sellCount>=3){verdict='SAT EĞİLİMİ';vclass='short';vcolor='var(--red2)';}
+  else{verdict='KARARSIZ';vclass='wait';vcolor='var(--gold)';}
+
+  document.getElementById('indVerdict').textContent=verdict;
+  document.getElementById('indVerdict').className='hero-verdict '+vclass;
+  document.getElementById('indSub').textContent=buyCount+' AL · '+ntrCount+' Nötr · '+sellCount+' SAT';
+  document.getElementById('indHero').className='hero '+vclass;
+  document.getElementById('indMeter').style.cssText='width:'+score+'%;background:'+vcolor;
+  document.getElementById('indMeta').textContent='Skor: '+score+'/100 · '+sym+(isTL?' (BIST)':'');
+}
+
+// ══════════════════════════════════════
+// RENDER BIST (teknik analiz)
+// ══════════════════════════════════════
+function renderBIST(){
+  if(!candles||candles.length<30){renderBISTNoData();return;}
+  var closes=candles.map(function(c){return c.c;}),price=closes[closes.length-1];
+  var ra=calcRSI(closes),rv=ra[ra.length-1];
+  var mr=calcMACD(closes),mv=mr.ml[mr.ml.length-1],sv=mr.sf[mr.sf.length-1],hv=mr.hist[mr.hist.length-1],hpv=mr.hist[mr.hist.length-2];
+  var atr=calcATR(candles,14);
+  var ema20arr=ema(closes,20),ema50arr=ema(closes,50);
+  var e20=ema20arr[ema20arr.length-1],e50=ema50arr[ema50arr.length-1];
+  var curV=candles[candles.length-1].v,avgV=candles.slice(-20).reduce(function(s,c){return s+c.v;},0)/20;
+  var volRatio=avgV>0?curV/avgV:1;
+  var ch=closes.length>1?((price-closes[closes.length-2])/closes[closes.length-2])*100:0;
+
+  // Setup hesapla (kripto setup mantığını kullan, funding/fg yok)
+  var savedFr=mktData.fr,savedFg=mktData.fg;
+  mktData.fr=null;mktData.fg=null; // BIST'te bunlar yok
+  var setup=calcSetup(candles,closes,price,rv,mv,sv,hv,hpv,atr,e20,e50,volRatio,ch,mr);
+  mktData.fr=savedFr;mktData.fg=savedFg;
+
+  // ── ÖZET (summary) sayfası ──
+  var heroVerdict,heroClass,heroColor,heroMeter;
+  if(setup.direction==='LONG'){heroVerdict='AL / LONG';heroClass='long';heroColor='var(--green2)';heroMeter=setup.longScore/8*100;}
+  else if(setup.direction==='SHORT'){heroVerdict='SAT / SHORT';heroClass='short';heroColor='var(--red2)';heroMeter=setup.shortScore/8*100;}
+  else{heroVerdict='BEKLE';heroClass='wait';heroColor='var(--gold)';heroMeter=30;}
+  document.getElementById('summaryVerdict').textContent=heroVerdict;
+  document.getElementById('summaryVerdict').className='hero-verdict '+heroClass;
+  document.getElementById('summarySub').textContent='BIST · Teknik analiz · '+setup.score+'/8 koşul';
+  document.getElementById('summaryHero').className='hero '+heroClass;
+  document.getElementById('summaryMeter').style.cssText='width:'+heroMeter+'%;background:'+heroColor;
+  document.getElementById('summaryMeta').textContent=sym+' · '+fp(price)+' TL';
+
+  document.getElementById('company-profile').innerHTML=
+    '<div style="font-size:14px;font-weight:700;color:var(--gold-bright);margin-bottom:8px">'+sym+' (Borsa İstanbul)</div>'
+    +'<div style="margin-bottom:4px">Son Fiyat: '+fp(price)+' TL</div>'
+    +'<div style="margin-bottom:4px">Günlük Değişim: '+(ch>=0?'+':'')+ch.toFixed(2)+'%</div>'
+    +'<div style="margin-bottom:4px">Trend: '+(e20>e50?'Yükseliş ↑':'Düşüş ↓')+'</div>'
+    +'<div style="color:var(--text3);font-size:10px;margin-top:8px">ℹ️ BIST için temel veriler (F/K, earnings) mevcut değil. Teknik analiz aktif.</div>';
+
+  document.getElementById('stock-price').textContent=fp(price)+' TL';
+  var chEl=document.getElementById('stock-change');chEl.textContent=(ch>=0?'+':'')+ch.toFixed(2)+'%';chEl.style.color=ch>=0?'var(--green2)':'var(--red2)';
+  var hi52=Math.max.apply(null,closes),lo52=Math.min.apply(null,closes);
+  document.getElementById('stock-high').textContent=fp(hi52)+' TL';
+  document.getElementById('stock-low').textContent=fp(lo52)+' TL';
+
+  // ── FUNDAMENTALS sayfasını teknik göstergelerle doldur ──
+  // Değerleme metrikleri yerine teknik metrikler göster
+  setMetric('m-pe','—',null);document.getElementById('m-pe-sub').textContent='BIST: N/A';
+  setMetric('m-peg','—',null);document.getElementById('m-peg-sub').textContent='BIST: N/A';
+  setMetric('m-ps','—',null);
+  setMetric('m-pb','—',null);
+  setMetric('m-eps','—',null);
+  setMetric('m-rev','—',null);document.getElementById('m-rev-sub').textContent='BIST: N/A';
+  setMetric('m-margin','—',null);
+  setMetric('m-roe','—',null);
+  // Teknik değerler göster
+  document.getElementById('m-de').textContent=rv?rv.toFixed(1):'—';document.getElementById('m-de').closest('.fund-item').querySelector('.fund-item-label').textContent='RSI';document.getElementById('m-de-sub').textContent=rv>70?'Aşırı Alım':rv<30?'Aşırı Satım':'Normal';
+  document.getElementById('m-cr').textContent=fp(e20);document.getElementById('m-cr').closest('.fund-item').querySelector('.fund-item-label').textContent='EMA20';
+  document.getElementById('m-beta').textContent=(atr/price*100).toFixed(2)+'%';document.getElementById('m-beta').closest('.fund-item').querySelector('.fund-item-label').textContent='ATR (Volatilite)';
+  document.getElementById('m-mcap').textContent='%'+(volRatio*100).toFixed(0);document.getElementById('m-mcap').closest('.fund-item').querySelector('.fund-item-label').textContent='Hacim Oranı';
+
+  // Fundamentals skoru yerine teknik skor
+  var techScore=Math.round(setup.score/8*100);
+  var fScoreEl=document.getElementById('fund-score');fScoreEl.textContent=techScore;
+  fScoreEl.className='score-num '+(techScore>=70?'high':techScore>=40?'mid':'low');
+  document.getElementById('fund-score-bar').style.cssText='width:'+techScore+'%;background:'+(techScore>=70?'var(--green)':techScore>=40?'var(--gold)':'var(--red)');
+  document.getElementById('fund-score-label').textContent='Teknik skor ('+setup.direction+')';
+  var reasons=setup.direction==='LONG'?setup.reasons.long:setup.direction==='SHORT'?setup.reasons.short:[].concat(setup.reasons.long,setup.reasons.short);
+  document.getElementById('fund-score-detail').textContent=reasons.join('\n')||'Net sinyal yok';
+
+  // ── EARNINGS sayfası: BIST için Setup Builder göster ──
+  var slLong=price-atr*1.5,tp1Long=price+atr*2,tp2Long=price+atr*4;
+  var slShort=price+atr*1.5,tp1Short=price-atr*2,tp2Short=price-atr*4;
+  var setupHtml='<div style="font-size:13px;font-weight:700;color:var(--gold-bright);margin-bottom:10px">🎯 Trade Setup (Teknik)</div>';
+  if(setup.direction==='LONG'){
+    setupHtml+='<div style="color:var(--green2);font-weight:700;margin-bottom:8px">▲ LONG / AL Senaryosu</div>';
+    setupHtml+='Giriş: '+fp(price)+' TL\nStop-Loss: '+fp(slLong)+' TL (-'+((price-slLong)/price*100).toFixed(2)+'%)\nHedef 1: '+fp(tp1Long)+' TL (+'+((tp1Long-price)/price*100).toFixed(2)+'%)\nHedef 2: '+fp(tp2Long)+' TL (+'+((tp2Long-price)/price*100).toFixed(2)+'%)\nRisk/Kazanç: 1:'+((tp1Long-price)/(price-slLong)).toFixed(1);
+  }else if(setup.direction==='SHORT'){
+    setupHtml+='<div style="color:var(--red2);font-weight:700;margin-bottom:8px">▼ SHORT / SAT Senaryosu</div>';
+    setupHtml+='Giriş: '+fp(price)+' TL\nStop-Loss: '+fp(slShort)+' TL (+'+((slShort-price)/price*100).toFixed(2)+'%)\nHedef 1: '+fp(tp1Short)+' TL (-'+((price-tp1Short)/price*100).toFixed(2)+'%)\nHedef 2: '+fp(tp2Short)+' TL (-'+((price-tp2Short)/price*100).toFixed(2)+'%)\nRisk/Kazanç: 1:'+((price-tp1Short)/(slShort-price)).toFixed(1);
+  }else{
+    setupHtml+='<div style="color:var(--gold);font-weight:700;margin-bottom:8px">⏸ BEKLE</div>';
+    setupHtml+='Net sinyal yok.\nLong skoru: '+setup.longScore+'/8\nShort skoru: '+setup.shortScore+'/8\n\nEn az 4/8 koşul gerekli.';
+  }
+  document.getElementById('next-earnings').innerHTML='<pre style="font-size:11px;font-family:monospace;color:var(--text2);line-height:1.8;white-space:pre-wrap;margin:0">'+setupHtml+'</pre>';
+
+  // Geçmiş earnings yerine indikatör özeti
+  var indHtml='<div style="font-size:12px;font-weight:700;color:var(--gold-bright);margin-bottom:10px">🔬 İndikatör Özeti</div>';
+  indHtml+='<div class="earning-item"><div><div class="earning-date">RSI (14)</div></div><div class="earning-result"><div class="earning-actual">'+(rv?rv.toFixed(1):'—')+'</div><div class="earning-beat '+(rv<30?'beat':rv>70?'miss':'meet')+'">'+(rv<30?'AL':rv>70?'SAT':'NÖTR')+'</div></div></div>';
+  indHtml+='<div class="earning-item"><div><div class="earning-date">MACD</div></div><div class="earning-result"><div class="earning-actual">'+(mv?mv.toFixed(3):'—')+'</div><div class="earning-beat '+(hv>0?'beat':'miss')+'">'+(hv>0?'AL':'SAT')+'</div></div></div>';
+  indHtml+='<div class="earning-item"><div><div class="earning-date">EMA Trend</div></div><div class="earning-result"><div class="earning-actual">'+(e20>e50?'↑':'↓')+'</div><div class="earning-beat '+(e20>e50?'beat':'miss')+'">'+(e20>e50?'AL':'SAT')+'</div></div></div>';
+  indHtml+='<div class="earning-item"><div><div class="earning-date">Hacim</div></div><div class="earning-result"><div class="earning-actual">%'+(volRatio*100).toFixed(0)+'</div><div class="earning-beat '+(volRatio>1.2?'beat':'meet')+'">'+(volRatio>1.2?'YÜKSEK':'NORMAL')+'</div></div></div>';
+  document.getElementById('past-earnings').innerHTML=indHtml;
+
+  // ── INSIDER/ANALYST sayfası: BIST için bilgilendirme ──
+  document.getElementById('analyst-summary').innerHTML='<div style="grid-column:1/-1;text-align:center;padding:14px;color:var(--text3);font-size:11px;font-family:monospace">BIST hisseleri için analist verileri mevcut değil.<br>Teknik analiz Özet ve Earnings sekmelerinde.</div>';
+  document.querySelector('#pg-insider .target-card').style.display='none';
+  document.getElementById('insider-list').innerHTML='<div style="color:var(--text3);font-family:monospace;font-size:11px;text-align:center;padding:10px">BIST için insider verisi mevcut değil</div>';
+
+  fundData.score=techScore;
+  fundData.bistSetup=setup;
+
+  // Bildirim
+  if(setup.score>=6&&(!prevSigs._bistSig||prevSigs._bistSig<6)){
+    showToast((setup.direction==='LONG'?'🟢 '+sym+' GÜÇLÜ AL! ':'🔴 '+sym+' GÜÇLÜ SAT! ')+setup.score+'/8','gold-t',5000);
+  }
+  prevSigs._bistSig=setup.score;
+
+  renderIndicators();
+}
+
+function renderBISTNoData(){
+  document.getElementById('summaryVerdict').textContent='VERİ YOK';
+  document.getElementById('summaryVerdict').className='hero-verdict wait';
+  document.getElementById('summarySub').textContent='Bu BIST hissesi için veri çekilemedi';
+  document.getElementById('summaryHero').className='hero wait';
+  document.getElementById('company-profile').innerHTML='<div style="color:var(--text3);font-size:12px;line-height:1.7">'+sym+' için Stooq\'tan veri alınamadı.<br><br>Grafik sekmesi TradingView ile çalışıyor — oradan teknik analiz yapabilirsiniz.<br><br>Sembolün doğru olduğundan emin olun (örn: THYAO, GARAN, ASELS, EUPWR).</div>';
+}
+
+// ══════════════════════════════════════
 // AI
 // ══════════════════════════════════════
 async function runAI(){
@@ -1303,6 +1656,25 @@ async function runAI(){
       +'Görev: Bu setup\'ı net yorumla. Pozisyon açmaya değer mi? Eğer "BEKLE" çıktıysa neden bekle? Eğer LONG/SHORT çıktıysa risk neresi? Yatırım tavsiyesi verme, teknik analiz yap. 4-5 cümle.';
   }
   else if(currentMode==='stock'){
+    if(isBIST(sym)){
+      // BIST teknik AI
+      if(!candles.length){aiRunning=false;document.getElementById('rbtn').disabled=false;return;}
+      var closes=candles.map(function(c){return c.c;}),price=closes[closes.length-1];
+      var ra=calcRSI(closes),rv=ra[ra.length-1];
+      var mr=calcMACD(closes),mv=mr.ml[mr.ml.length-1],hv=mr.hist[mr.hist.length-1];
+      var ema20arr=ema(closes,20),ema50arr=ema(closes,50);
+      var e20=ema20arr[ema20arr.length-1],e50=ema50arr[ema50arr.length-1];
+      var setup=fundData.bistSetup||{direction:'WAIT',longScore:0,shortScore:0};
+      prompt='Sen BIST (Borsa İstanbul) teknik analistisin. Türkçe net yorum yap.\n\n'
+        +'Hisse: '+sym+' (Borsa İstanbul)\n'
+        +'Fiyat: '+fp(price)+' TL\n'
+        +'RSI: '+(rv?rv.toFixed(1):'-')+'\n'
+        +'MACD: '+(mv?mv.toFixed(3):'-')+' (Hist: '+(hv?hv.toFixed(3):'-')+')\n'
+        +'Trend: EMA20='+fp(e20)+' EMA50='+fp(e50)+' ('+(e20>e50?'yükseliş':'düşüş')+')\n\n'
+        +'SETUP: Yön='+setup.direction+' | Long='+setup.longScore+'/8 Short='+setup.shortScore+'/8\n\n'
+        +'NOT: BIST hissesi olduğu için sadece teknik veri var (F/K, earnings yok).\n\n'
+        +'Görev: Bu BIST hissesini teknik açıdan yorumla. Pozisyon açmaya değer mi, BEKLE mi? Risk neresi? Yatırım tavsiyesi verme. 4-5 cümle.';
+    }else{
     if(!stockData.quote){aiRunning=false;document.getElementById('rbtn').disabled=false;return;}
     var p=stockData.profile||{},m=fundData.metrics||{};
     prompt='Sen hisse senedi analistisin. Türkçe net yorum yap.\n\n'
@@ -1324,6 +1696,7 @@ async function runAI(){
       +'INSIDER (Son 90gün): '+(fundData.insider?fundData.insider.length+' işlem':'-')+'\n\n'
       +'Earnings: '+(fundData.nextEarnings?fundData.nextEarnings.date:'-')+'\n\n'
       +'Görev: Bu hisseyi koordineli yorumla. Fundamentals güçlü mü? Analist görüşleri ne? Earnings yaklaşıyor mu? Genel değerlendirme yap. Yatırım tavsiyesi verme. 5-6 cümle.';
+    }
   }
 
   try{
