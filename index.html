@@ -896,19 +896,10 @@ async function loadInd(){
   }
   else if(currentMode==='stock'){
     if(isBIST(sym)){
-      // ── BIST: Stooq'tan veri çek, teknik analiz yap ──
-      setStatus('wait','BIST · '+sym);
-      var ok=await fetchBIST();
-      if(ok){
-        setStatus('ok','BIST · '+sym);
-        renderBIST();
-        pollTimer=setInterval(async function(){
-          var f=await fetchBIST();if(f)renderBIST();
-        },60000);
-      }else{
-        setStatus('sim','BIST · '+sym+' (grafik)');
-        renderBISTNoData();
-      }
+      // ── BIST: Sadece TradingView grafiği ──
+      setStatus('ok','BIST · '+sym+' · TradingView');
+      candles=[]; // BIST için ham veri yok
+      renderBISTSimple();
     }else{
       // ── ABD: Finnhub tam veri ──
       var ok=await fetchStock();
@@ -925,30 +916,8 @@ async function loadInd(){
   }
 }
 
-// ── BIST VERİ ÇEKME (Stooq) ──
-async function fetchBIST(){
-  candles=[];
-  // Stooq Türk hisse formatı: sembol.tr
-  var url='https://stooq.com/q/d/l/?s='+sym.toLowerCase()+'.tr&i=d';
-  try{
-    var r=await fetch(url,{signal:AbortSignal.timeout(10000)});
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    var txt=await r.text();
-    // CSV: Date,Open,High,Low,Close,Volume
-    var lines=txt.trim().split('\n');
-    if(lines.length<20)throw new Error('az veri');
-    candles=[];
-    for(var i=1;i<lines.length;i++){
-      var parts=lines[i].split(',');
-      if(parts.length<5)continue;
-      var o=parseFloat(parts[1]),h=parseFloat(parts[2]),l=parseFloat(parts[3]),c=parseFloat(parts[4]),v=parseFloat(parts[5])||0;
-      if(isNaN(c))continue;
-      candles.push({t:new Date(parts[0]).getTime()/1000,o:o,h:h,l:l,c:c,v:v});
-    }
-    candles=candles.slice(-220);
-    return candles.length>=30;
-  }catch(e){console.error('BIST veri hatası:',e);return false;}
-}
+// ── BIST: Stooq kaldırıldı, sadece TradingView kullanılıyor ──
+async function fetchBIST(){return false;} // artık kullanılmıyor
 
 function load(){loadTV();loadInd();}
 
@@ -1494,124 +1463,73 @@ function renderIndicators(){
 }
 
 // ══════════════════════════════════════
-// RENDER BIST (teknik analiz)
+// RENDER BIST (basit — TradingView odaklı)
 // ══════════════════════════════════════
-function renderBIST(){
-  if(!candles||candles.length<30){renderBISTNoData();return;}
-  var closes=candles.map(function(c){return c.c;}),price=closes[closes.length-1];
-  var ra=calcRSI(closes),rv=ra[ra.length-1];
-  var mr=calcMACD(closes),mv=mr.ml[mr.ml.length-1],sv=mr.sf[mr.sf.length-1],hv=mr.hist[mr.hist.length-1],hpv=mr.hist[mr.hist.length-2];
-  var atr=calcATR(candles,14);
-  var ema20arr=ema(closes,20),ema50arr=ema(closes,50);
-  var e20=ema20arr[ema20arr.length-1],e50=ema50arr[ema50arr.length-1];
-  var curV=candles[candles.length-1].v,avgV=candles.slice(-20).reduce(function(s,c){return s+c.v;},0)/20;
-  var volRatio=avgV>0?curV/avgV:1;
-  var ch=closes.length>1?((price-closes[closes.length-2])/closes[closes.length-2])*100:0;
-
-  // Setup hesapla (kripto setup mantığını kullan, funding/fg yok)
-  var savedFr=mktData.fr,savedFg=mktData.fg;
-  mktData.fr=null;mktData.fg=null; // BIST'te bunlar yok
-  var setup=calcSetup(candles,closes,price,rv,mv,sv,hv,hpv,atr,e20,e50,volRatio,ch,mr);
-  mktData.fr=savedFr;mktData.fg=savedFg;
-
-  // ── ÖZET (summary) sayfası ──
-  var heroVerdict,heroClass,heroColor,heroMeter;
-  if(setup.direction==='LONG'){heroVerdict='AL / LONG';heroClass='long';heroColor='var(--green2)';heroMeter=setup.longScore/8*100;}
-  else if(setup.direction==='SHORT'){heroVerdict='SAT / SHORT';heroClass='short';heroColor='var(--red2)';heroMeter=setup.shortScore/8*100;}
-  else{heroVerdict='BEKLE';heroClass='wait';heroColor='var(--gold)';heroMeter=30;}
-  document.getElementById('summaryVerdict').textContent=heroVerdict;
-  document.getElementById('summaryVerdict').className='hero-verdict '+heroClass;
-  document.getElementById('summarySub').textContent='BIST · Teknik analiz · '+setup.score+'/8 koşul';
-  document.getElementById('summaryHero').className='hero '+heroClass;
-  document.getElementById('summaryMeter').style.cssText='width:'+heroMeter+'%;background:'+heroColor;
-  document.getElementById('summaryMeta').textContent=sym+' · '+fp(price)+' TL';
+function renderBISTSimple(){
+  // ── ÖZET sayfası ──
+  document.getElementById('summaryVerdict').textContent='TRADINGVIEW';
+  document.getElementById('summaryVerdict').className='hero-verdict wait';
+  document.getElementById('summarySub').textContent='BIST hisseleri için grafik üzerinden analiz';
+  document.getElementById('summaryHero').className='hero wait';
+  document.getElementById('summaryMeter').style.cssText='width:100%;background:var(--gold)';
+  document.getElementById('summaryMeta').textContent=sym+' · Borsa İstanbul';
 
   document.getElementById('company-profile').innerHTML=
-    '<div style="font-size:14px;font-weight:700;color:var(--gold-bright);margin-bottom:8px">'+sym+' (Borsa İstanbul)</div>'
-    +'<div style="margin-bottom:4px">Son Fiyat: '+fp(price)+' TL</div>'
-    +'<div style="margin-bottom:4px">Günlük Değişim: '+(ch>=0?'+':'')+ch.toFixed(2)+'%</div>'
-    +'<div style="margin-bottom:4px">Trend: '+(e20>e50?'Yükseliş ↑':'Düşüş ↓')+'</div>'
-    +'<div style="color:var(--text3);font-size:10px;margin-top:8px">ℹ️ BIST için temel veriler (F/K, earnings) mevcut değil. Teknik analiz aktif.</div>';
+    '<div style="font-size:14px;font-weight:700;color:var(--gold-bright);margin-bottom:10px">'+sym+' (Borsa İstanbul)</div>'
+    +'<div style="line-height:1.8;margin-bottom:10px">📈 Grafik sekmesinde TradingView üzerinden canlı veri</div>'
+    +'<div style="line-height:1.8;margin-bottom:10px">🔬 RSI, MACD, Bollinger Bands grafiğin üstünde görünüyor</div>'
+    +'<div style="line-height:1.8;margin-bottom:10px">🛠 Çizim araçları ve zaman dilimi grafikte mevcut</div>'
+    +'<div style="background:rgba(212,175,55,0.08);border:1px solid rgba(212,175,55,0.3);border-radius:8px;padding:10px;margin-top:12px;line-height:1.6;color:var(--gold)">ℹ️ <strong>Not:</strong> BIST hisseleri için fundamentals (F/K, EPS, earnings) verisi mevcut değil. ABD hisseleri (AAPL, TSLA, NVDA) için tam veri çalışıyor.</div>';
 
-  document.getElementById('stock-price').textContent=fp(price)+' TL';
-  var chEl=document.getElementById('stock-change');chEl.textContent=(ch>=0?'+':'')+ch.toFixed(2)+'%';chEl.style.color=ch>=0?'var(--green2)':'var(--red2)';
-  var hi52=Math.max.apply(null,closes),lo52=Math.min.apply(null,closes);
-  document.getElementById('stock-high').textContent=fp(hi52)+' TL';
-  document.getElementById('stock-low').textContent=fp(lo52)+' TL';
+  document.getElementById('stock-price').textContent='—';
+  document.getElementById('stock-change').textContent='Grafikte';
+  document.getElementById('stock-change').style.color='var(--gold)';
+  document.getElementById('stock-high').textContent='—';
+  document.getElementById('stock-low').textContent='—';
 
-  // ── FUNDAMENTALS sayfasını teknik göstergelerle doldur ──
-  // Değerleme metrikleri yerine teknik metrikler göster
-  setMetric('m-pe','—',null);document.getElementById('m-pe-sub').textContent='BIST: N/A';
-  setMetric('m-peg','—',null);document.getElementById('m-peg-sub').textContent='BIST: N/A';
-  setMetric('m-ps','—',null);
-  setMetric('m-pb','—',null);
-  setMetric('m-eps','—',null);
-  setMetric('m-rev','—',null);document.getElementById('m-rev-sub').textContent='BIST: N/A';
-  setMetric('m-margin','—',null);
-  setMetric('m-roe','—',null);
-  // Teknik değerler göster
-  document.getElementById('m-de').textContent=rv?rv.toFixed(1):'—';document.getElementById('m-de').closest('.fund-item').querySelector('.fund-item-label').textContent='RSI';document.getElementById('m-de-sub').textContent=rv>70?'Aşırı Alım':rv<30?'Aşırı Satım':'Normal';
-  document.getElementById('m-cr').textContent=fp(e20);document.getElementById('m-cr').closest('.fund-item').querySelector('.fund-item-label').textContent='EMA20';
-  document.getElementById('m-beta').textContent=(atr/price*100).toFixed(2)+'%';document.getElementById('m-beta').closest('.fund-item').querySelector('.fund-item-label').textContent='ATR (Volatilite)';
-  document.getElementById('m-mcap').textContent='%'+(volRatio*100).toFixed(0);document.getElementById('m-mcap').closest('.fund-item').querySelector('.fund-item-label').textContent='Hacim Oranı';
+  // ── FUNDAMENTALS sayfası ──
+  ['m-pe','m-peg','m-ps','m-pb','m-eps','m-rev','m-margin','m-roe','m-de','m-cr','m-beta','m-mcap'].forEach(function(id){
+    var el=document.getElementById(id);if(el)el.textContent='—';
+    var p=el?el.closest('.fund-item'):null;if(p)p.className='fund-item neutral';
+  });
+  ['m-pe-sub','m-peg-sub','m-rev-sub','m-de-sub'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent='BIST için N/A';});
 
-  // Fundamentals skoru yerine teknik skor
-  var techScore=Math.round(setup.score/8*100);
-  var fScoreEl=document.getElementById('fund-score');fScoreEl.textContent=techScore;
-  fScoreEl.className='score-num '+(techScore>=70?'high':techScore>=40?'mid':'low');
-  document.getElementById('fund-score-bar').style.cssText='width:'+techScore+'%;background:'+(techScore>=70?'var(--green)':techScore>=40?'var(--gold)':'var(--red)');
-  document.getElementById('fund-score-label').textContent='Teknik skor ('+setup.direction+')';
-  var reasons=setup.direction==='LONG'?setup.reasons.long:setup.direction==='SHORT'?setup.reasons.short:[].concat(setup.reasons.long,setup.reasons.short);
-  document.getElementById('fund-score-detail').textContent=reasons.join('\n')||'Net sinyal yok';
+  var fScoreEl=document.getElementById('fund-score');fScoreEl.textContent='—';fScoreEl.className='score-num mid';
+  document.getElementById('fund-score-bar').style.cssText='width:0%;background:var(--text3)';
+  document.getElementById('fund-score-label').textContent='BIST için fundamentals mevcut değil';
+  document.getElementById('fund-score-detail').textContent='BIST hisseleri için F/K, EPS, kâr marjı gibi temel veriler şu an mevcut değil.\n\nGrafik sekmesinden TradingView analizini kullanabilirsiniz.\n\nABD hisselerinde (AAPL, TSLA vb.) tüm bu veriler çalışıyor.';
 
-  // ── EARNINGS sayfası: BIST için Setup Builder göster ──
-  var slLong=price-atr*1.5,tp1Long=price+atr*2,tp2Long=price+atr*4;
-  var slShort=price+atr*1.5,tp1Short=price-atr*2,tp2Short=price-atr*4;
-  var setupHtml='<div style="font-size:13px;font-weight:700;color:var(--gold-bright);margin-bottom:10px">🎯 Trade Setup (Teknik)</div>';
-  if(setup.direction==='LONG'){
-    setupHtml+='<div style="color:var(--green2);font-weight:700;margin-bottom:8px">▲ LONG / AL Senaryosu</div>';
-    setupHtml+='Giriş: '+fp(price)+' TL\nStop-Loss: '+fp(slLong)+' TL (-'+((price-slLong)/price*100).toFixed(2)+'%)\nHedef 1: '+fp(tp1Long)+' TL (+'+((tp1Long-price)/price*100).toFixed(2)+'%)\nHedef 2: '+fp(tp2Long)+' TL (+'+((tp2Long-price)/price*100).toFixed(2)+'%)\nRisk/Kazanç: 1:'+((tp1Long-price)/(price-slLong)).toFixed(1);
-  }else if(setup.direction==='SHORT'){
-    setupHtml+='<div style="color:var(--red2);font-weight:700;margin-bottom:8px">▼ SHORT / SAT Senaryosu</div>';
-    setupHtml+='Giriş: '+fp(price)+' TL\nStop-Loss: '+fp(slShort)+' TL (+'+((slShort-price)/price*100).toFixed(2)+'%)\nHedef 1: '+fp(tp1Short)+' TL (-'+((price-tp1Short)/price*100).toFixed(2)+'%)\nHedef 2: '+fp(tp2Short)+' TL (-'+((price-tp2Short)/price*100).toFixed(2)+'%)\nRisk/Kazanç: 1:'+((price-tp1Short)/(slShort-price)).toFixed(1);
-  }else{
-    setupHtml+='<div style="color:var(--gold);font-weight:700;margin-bottom:8px">⏸ BEKLE</div>';
-    setupHtml+='Net sinyal yok.\nLong skoru: '+setup.longScore+'/8\nShort skoru: '+setup.shortScore+'/8\n\nEn az 4/8 koşul gerekli.';
-  }
-  document.getElementById('next-earnings').innerHTML='<pre style="font-size:11px;font-family:monospace;color:var(--text2);line-height:1.8;white-space:pre-wrap;margin:0">'+setupHtml+'</pre>';
+  // ── İNDİKATÖRLER sayfası ──
+  ['rsi','macd','bb','stoch','ema','ichi','vol'].forEach(function(id){
+    var row=document.getElementById('ir-'+id);if(row)row.className='irow neutral';
+    var badge=document.getElementById('ib-'+id);if(badge){badge.className='ibadge neutral';badge.textContent='N/A';}
+  });
+  ['iv-rsi','iv-macd','iv-msig','iv-mhist','iv-bbu','iv-bbm','iv-bbl','iv-sk','iv-sd','iv-ema20','iv-ema50','iv-it','iv-ik','iv-vcur','iv-vratio'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent='—';});
+  ['iz-rsi','iv-icloud'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent='—';});
+  ['irr-rsi','irr-macd','irr-bb','irr-stoch','irr-ema','irr-ichi','irr-vol'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent='BIST için Grafik sekmesini kullanın';});
 
-  // Geçmiş earnings yerine indikatör özeti
-  var indHtml='<div style="font-size:12px;font-weight:700;color:var(--gold-bright);margin-bottom:10px">🔬 İndikatör Özeti</div>';
-  indHtml+='<div class="earning-item"><div><div class="earning-date">RSI (14)</div></div><div class="earning-result"><div class="earning-actual">'+(rv?rv.toFixed(1):'—')+'</div><div class="earning-beat '+(rv<30?'beat':rv>70?'miss':'meet')+'">'+(rv<30?'AL':rv>70?'SAT':'NÖTR')+'</div></div></div>';
-  indHtml+='<div class="earning-item"><div><div class="earning-date">MACD</div></div><div class="earning-result"><div class="earning-actual">'+(mv?mv.toFixed(3):'—')+'</div><div class="earning-beat '+(hv>0?'beat':'miss')+'">'+(hv>0?'AL':'SAT')+'</div></div></div>';
-  indHtml+='<div class="earning-item"><div><div class="earning-date">EMA Trend</div></div><div class="earning-result"><div class="earning-actual">'+(e20>e50?'↑':'↓')+'</div><div class="earning-beat '+(e20>e50?'beat':'miss')+'">'+(e20>e50?'AL':'SAT')+'</div></div></div>';
-  indHtml+='<div class="earning-item"><div><div class="earning-date">Hacim</div></div><div class="earning-result"><div class="earning-actual">%'+(volRatio*100).toFixed(0)+'</div><div class="earning-beat '+(volRatio>1.2?'beat':'meet')+'">'+(volRatio>1.2?'YÜKSEK':'NORMAL')+'</div></div></div>';
-  document.getElementById('past-earnings').innerHTML=indHtml;
+  document.getElementById('indVerdict').textContent='GRAFİKTE';
+  document.getElementById('indVerdict').className='hero-verdict wait';
+  document.getElementById('indSub').textContent='İndikatörler TradingView grafiğinin üstünde';
+  document.getElementById('indHero').className='hero wait';
+  document.getElementById('indMeter').style.cssText='width:100%;background:var(--gold)';
+  document.getElementById('indMeta').textContent=sym+' · Grafik sekmesine geçin';
 
-  // ── INSIDER/ANALYST sayfası: BIST için bilgilendirme ──
-  document.getElementById('analyst-summary').innerHTML='<div style="grid-column:1/-1;text-align:center;padding:14px;color:var(--text3);font-size:11px;font-family:monospace">BIST hisseleri için analist verileri mevcut değil.<br>Teknik analiz Özet ve Earnings sekmelerinde.</div>';
-  document.querySelector('#pg-insider .target-card').style.display='none';
+  // ── EARNINGS sayfası ──
+  document.getElementById('next-earnings').innerHTML='<div style="color:var(--text3);font-size:11px;line-height:1.7;font-family:monospace">BIST hisseleri için earnings takvimi mevcut değil.<br><br>Türkiye\'de KAP (Kamuyu Aydınlatma Platformu) bilanço açıklamaları için resmi kaynaktır.</div>';
+  document.getElementById('past-earnings').innerHTML='<div style="color:var(--text3);font-size:11px;font-family:monospace;text-align:center;padding:14px">Veri yok</div>';
+
+  // ── INSIDER/ANALYST sayfası ──
+  document.getElementById('analyst-summary').innerHTML='<div style="grid-column:1/-1;text-align:center;padding:14px;color:var(--text3);font-size:11px;font-family:monospace">BIST için analist tavsiyeleri mevcut değil</div>';
+  var tc=document.querySelector('#pg-insider .target-card');if(tc)tc.style.display='none';
   document.getElementById('insider-list').innerHTML='<div style="color:var(--text3);font-family:monospace;font-size:11px;text-align:center;padding:10px">BIST için insider verisi mevcut değil</div>';
-
-  fundData.score=techScore;
-  fundData.bistSetup=setup;
-
-  // Bildirim
-  if(setup.score>=6&&(!prevSigs._bistSig||prevSigs._bistSig<6)){
-    showToast((setup.direction==='LONG'?'🟢 '+sym+' GÜÇLÜ AL! ':'🔴 '+sym+' GÜÇLÜ SAT! ')+setup.score+'/8','gold-t',5000);
-  }
-  prevSigs._bistSig=setup.score;
-
-  renderIndicators();
 }
 
-function renderBISTNoData(){
-  document.getElementById('summaryVerdict').textContent='VERİ YOK';
-  document.getElementById('summaryVerdict').className='hero-verdict wait';
-  document.getElementById('summarySub').textContent='Bu BIST hissesi için veri çekilemedi';
-  document.getElementById('summaryHero').className='hero wait';
-  document.getElementById('company-profile').innerHTML='<div style="color:var(--text3);font-size:12px;line-height:1.7">'+sym+' için Stooq\'tan veri alınamadı.<br><br>Grafik sekmesi TradingView ile çalışıyor — oradan teknik analiz yapabilirsiniz.<br><br>Sembolün doğru olduğundan emin olun (örn: THYAO, GARAN, ASELS, EUPWR).</div>';
-}
+// ══════════════════════════════════════
+// RENDER BIST (eski — kullanılmıyor)
+// ══════════════════════════════════════
+function renderBIST(){renderBISTSimple();}
+function renderBISTNoData(){renderBISTSimple();}
 
 // ══════════════════════════════════════
 // AI
