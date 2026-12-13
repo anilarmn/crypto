@@ -40,24 +40,27 @@ dt{font-weight:600;margin-top:8px}
 dd{margin:0;color:var(--ink2)}
 #lev td{white-space:nowrap}
 #error{display:none;border-color:var(--bad)}
+#coinBtn{flex:1;text-align:left;font-weight:700}
+#q{width:100%}
+#list{max-height:50vh;overflow:auto;margin-top:6px}
+#list button{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;text-align:left}
 </style>
 </head>
 <body>
 <main>
 <h1>Kripto Analiz Botu <span class="muted">· emir göndermez</span></h1>
 <div class="row">
-  <select id="sym" aria-label="Coin">
-    <option value="BTCUSDT">Bitcoin (BTC)</option>
-    <option value="ETHUSDT">Ethereum (ETH)</option>
-    <option value="SOLUSDT">Solana (SOL)</option>
-    <option value="BNBUSDT">BNB</option>
-    <option value="XRPUSDT">XRP</option>
-  </select>
+  <button id="coinBtn" type="button" aria-expanded="false">BTC/USDT ▾</button>
   <select id="tf" aria-label="Zaman aralığı">
     <option value="1h">1 saatlik</option>
     <option value="4h" selected>4 saatlik</option>
     <option value="1d">Günlük</option>
   </select>
+</div>
+<div class="card" id="picker" hidden>
+  <input id="q" type="search" placeholder="Coin ara (ör. AVAX)" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false">
+  <div class="muted" id="count">Coin listesi yükleniyor…</div>
+  <div id="list"></div>
 </div>
 <div class="card" id="error"></div>
 
@@ -78,10 +81,10 @@ dd{margin:0;color:var(--ink2)}
     <label>Bir işlemde en fazla kayıp (%)<input id="risk" type="number" inputmode="decimal" min="0.1" max="100" step="0.1" value="1"></label>
   </div>
   <div class="row"><label for="lv">Kaldıraç</label>
-    <select id="lv"><option value="1">1x (yok)</option><option value="2">2x</option><option value="3">3x</option><option value="5">5x</option><option value="10">10x</option></select>
+    <select id="lv"><option value="1">1x (yok)</option><option value="2">2x</option><option value="3">3x</option><option value="5">5x</option><option value="10">10x</option><option value="15">15x</option><option value="20">20x</option></select>
   </div>
   <div id="sizing"></div>
-  <p class="muted">Stop-loss'u borsada emir olarak sen girmelisin. Kural yalnızca yükselişe (long) oynar. Funding fee dahil değil.</p>
+  <p class="muted">Stop-loss'u borsada emir olarak sen girmelisin. Kural yalnızca yükselişe (long) oynar. Funding fee dahil değil. Listedeki her coin'de kaldıraçlı işlem yoktur; küçük coin'lerde borsa limiti daha düşük, liquidation daha erken olabilir.</p>
 </section>
 
 <section class="card">
@@ -240,7 +243,7 @@ function sizing(capital, riskPct, price, atrNow, L = 1) {
   const lossRate = (price - stop) / price + 2 * (FEE + SLIP);
   const size = Math.min(capital * L, capital * riskPct / 100 / lossRate);
   const liq = L > 1 ? price * (1 - 1 / L + MMR) : null;
-  return { stop, size, margin: size / L, liq, loss: size * lossRate, stopPct: (price - stop) / price };
+  return { stop, size, margin: size / L, liq, maxL: Math.min(20, Math.max(1, Math.floor(1 / ((price - stop) / price + MMR)))), loss: size * lossRate, stopPct: (price - stop) / price };
 }
 </script>
 
@@ -248,12 +251,12 @@ function sizing(capital, riskPct, price, atrNow, L = 1) {
 const $ = id => document.getElementById(id);
 const HOSTS = ['https://data-api.binance.vision', 'https://api.binance.com'];
 const num = (v, d = 2) => v.toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
-const price = v => num(v, v >= 1000 ? 0 : v >= 10 ? 2 : 4);
+const price = v => v >= 1 ? num(v, v >= 1000 ? 0 : v >= 10 ? 2 : 4) : v.toLocaleString('tr-TR', { maximumSignificantDigits: 4 });
 const pct = v => (v > 0 ? '+' : v < 0 ? '−' : '') + '%' + num(Math.abs(v * 100), 1);
 const when = t => new Date(t).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
 const day = t => new Date(t).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: '2-digit' });
-let data = null, request = 0, live = null, ws = null, retry = null, seen = 0;
-const fresh = () => live !== null && Date.now() - live.at < 15000;
+let sym = 'BTCUSDT', coins = [], data = null, request = 0, live = null, ws = null, retry = null, seen = 0;
+const fresh = () => live !== null && Date.now() - live.at < 60000;
 
 async function klines(sym, tf) {
   let lastError;
@@ -261,7 +264,7 @@ async function klines(sym, tf) {
     try {
       let all = [], end = null;
       for (let p = 0; p < 3; p++) {
-        const r = await fetch(`${host}/api/v3/klines?symbol=${sym}&interval=${tf}&limit=1000${end ? '&endTime=' + end : ''}`);
+        const r = await fetch(`${host}/api/v3/klines?symbol=${encodeURIComponent(sym)}&interval=${tf}&limit=1000${end ? '&endTime=' + end : ''}`);
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const rows = await r.json();
         if (!rows.length) break;
@@ -281,9 +284,9 @@ async function load(clear) {
   const id = ++request;
   if (clear) { data = null; $('state').textContent = 'Yükleniyor…'; $('stateText').textContent = ''; $('checks').innerHTML = ''; for (const k of ['sizing', 'svg', 'range', 'bt', 'verdict', 'lev', 'trades', 'updated']) $(k).innerHTML = ''; }
   try {
-    const c = await klines($('sym').value, $('tf').value);
+    const c = await klines(sym, $('tf').value);
     if (id !== request) return;
-    if (c.length < 200) throw new Error('yeterli veri yok');
+    if (c.length < 100) throw Object.assign(new Error('kısa geçmiş'), { short: c.length });
     const d = indicators(c);
     data = { c, d, res: run(c, d) };
     $('error').style.display = 'none';
@@ -291,7 +294,7 @@ async function load(clear) {
   } catch (e) {
     if (id !== request) return;
     $('error').style.display = 'block';
-    $('error').textContent = 'Veri alınamadı (' + e.message + '). ' + (data ? 'Ekrandaki bilgiler eski olabilir.' : 'Sohbet önizlemesi canlı veriyi engeller; sayfayı GitHub Pages üzerinden aç.');
+    $('error').textContent = e.short !== undefined ? `Bu coin'in geçmişi analiz için çok kısa (${e.short} mum). Daha kısa bir zaman aralığı veya başka bir coin seç.` : 'Veri alınamadı (' + e.message + '). ' + (data ? 'Ekrandaki bilgiler eski olabilir.' : 'Bağlantını kontrol edip sayfayı yenile.');
     if (!data) $('state').textContent = 'Veri yok';
   }
 }
@@ -312,7 +315,7 @@ function renderState() {
 
 function paintLive() {
   $('livePrice').textContent = fresh() ? price(live.p) + ' USDT' : '—';
-  $('liveInfo').textContent = fresh() ? `Canlı · 24 saatte ${pct(live.p / live.open - 1)}` : 'Canlı fiyat bağlantısı bekleniyor…';
+  $('liveInfo').textContent = fresh() ? `Canlı · 24 saatte ${pct(live.p / live.open - 1)}${Date.now() - live.at > 5000 ? ` · ${Math.round((Date.now() - live.at) / 1000)} sn önce` : ''}` : 'Canlı fiyat bağlantısı bekleniyor…';
   renderState(); renderSizing();
 }
 
@@ -320,7 +323,7 @@ function connect() {
   clearTimeout(retry);
   if (ws) { const old = ws; ws = null; old.close(); }
   live = null; seen = Date.now(); paintLive();
-  const sock = ws = new WebSocket(`wss://data-stream.binance.vision/ws/${$('sym').value.toLowerCase()}@miniTicker`);
+  const sock = ws = new WebSocket(`wss://data-stream.binance.vision/ws/${encodeURIComponent(sym.toLowerCase())}@miniTicker`);
   sock.onmessage = e => { if (sock !== ws) return; const m = JSON.parse(e.data); seen = Date.now(); live = { p: +m.c, open: +m.o, at: seen }; paintLive(); };
   sock.onclose = () => { if (sock === ws) retry = setTimeout(connect, 3000); };
 }
@@ -342,6 +345,7 @@ function renderSizing() {
   if (!(capital > 0) || !(risk > 0 && risk <= 100)) { $('sizing').textContent = 'Pozitif bir tutar ve 0–100 arası bir yüzde gir.'; return; }
   const L = +$('lv').value, now = fresh() ? live.p : c[i].c;
   const s = sizing(capital, risk, now, d.atr[i], L);
+  const coin = coins.find(x => x.s === sym);
   const signal = !res.open && res.pending !== null;
   $('sizing').innerHTML = `${signal ? '' : '<div class="muted">Şu an al sinyali yok; bu yalnızca örnek hesap.</div>'}
     <div class="muted">${fresh() ? 'Anlık fiyata' : 'Son kapanışa'} göre: ${price(now)}</div>
@@ -351,20 +355,23 @@ function renderSizing() {
       <tr><td>Stop-loss fiyatı (${pct(-s.stopPct)})</td><td><b>${price(s.stop)}</b></td></tr>
       <tr><td>Liquidation fiyatı (yaklaşık)</td><td><b>${s.liq === null ? '—' : price(s.liq)}</b></td></tr>
       <tr><td>Stop çalışırsa yaklaşık kayıp</td><td><b>${num(s.loss)} USDT</b></td></tr>
+      <tr><td>Stop'un önce çalışacağı en yüksek kaldıraç</td><td><b>≈ ${s.maxL}x</b></td></tr>
     </table>
     ${s.liq !== null && s.stop <= s.liq ? '<p class="note"><b class="no">Dikkat:</b> stop-loss çalışmadan liquidation olur. Kaldıracı düşür.</p>' : ''}
-    ${L > 1 ? '<p class="muted">Liquidation hesabı isolated margin içindir; borsaya göre değişir.</p>' : ''}`;
+    ${L > 1 ? `<p class="muted">${L}x'te fiyat yaklaşık %${num((1 / L - MMR) * 100, 1)} ters giderse teminatın tamamı gider. Hesap isolated margin içindir; borsaya göre değişir.</p>` : ''}
+    ${coin && coin.vol < 1e7 ? '<p class="note">Bu coin\'in hacmi düşük: gerçek işlemde slippage daha yüksek, sinyaller daha az güvenilir olur.</p>' : ''}`;
 }
 
 function renderChart() {
   if (!data) return;
   const { c, d, res } = data;
-  const W = $('chart').clientWidth || 320, H = 220, L = 4, R = 54, T = 8, B = 20;
+  const W = $('chart').clientWidth || 320, H = 220, L = 4, T = 8, B = 20;
   const from = Math.max(0, c.length - 120), n = c.length - from;
   const vals = [];
   for (let i = from; i < c.length; i++) vals.push(c[i].c, d.e20[i], d.e50[i]);
   let lo = Math.min(...vals), hi = Math.max(...vals);
-  const pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad;
+  const pad = (hi - lo) * 0.08 || hi * 0.01; lo -= pad; hi += pad;
+  const R = Math.max(54, price(hi).length * 6.5 + 12);
   const x = i => L + (i - from) / (n - 1) * (W - L - R);
   const y = v => T + (hi - v) / (hi - lo) * (H - T - B);
   const path = f => { let s = ''; for (let i = from; i < c.length; i++) s += (s ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(f(i)).toFixed(1); return s; };
@@ -406,19 +413,60 @@ function renderTables() {
   if (all.n < 30) v += ' İşlem sayısı 30\'dan az; sonuç şansa bağlı olabilir.';
   $('verdict').textContent = v;
   $('lev').innerHTML = `<tr><th>Kaldıraç</th><th>Sonunda</th><th>En büyük düşüş</th><th>Sıfırlayan ters hareket</th></tr>` +
-    [1, 3, 5, 10].map(L => { const r = simulate(c, T, L); return `<tr><td>${L}x</td><td>${r.liquidated ? '<b class="no">0 (liquidation)</b>' : num(r.eq * 1000, 0) + ' USDT'}</td><td>${pct(-r.dd)}</td><td>${L === 1 ? '—' : '≈ %' + num((1 / L - MMR) * 100, 1)}</td></tr>`; }).join('');
+    [1, 3, 5, 10, 20].map(L => { const r = simulate(c, T, L); return `<tr><td>${L}x</td><td>${r.liquidated ? '<b class="no">0 (liquidation)</b>' : num(r.eq * 1000, 0) + ' USDT'}</td><td>${pct(-r.dd)}</td><td>${L === 1 ? '—' : '≈ %' + num((1 / L - MMR) * 100, 1)}</td></tr>`; }).join('');
   $('trades').innerHTML = `<tr><th>Alış</th><th>Çıkış</th><th>Neden</th><th>Sonuç</th></tr>` +
     T.slice(-8).reverse().map(t => { const r = t.exit / t.entry - 1 - (FEE + SLIP) * (1 + t.exit / t.entry); return `<tr><td>${day(c[t.ei].t)}<br>${price(t.entry)}</td><td>${day(c[t.xi].t)}<br>${price(t.exit)}</td><td>${t.why === 'stop' ? 'stop-loss' : 'yön döndü'}</td><td class="${r > 0 ? 'yes' : 'no'}">${pct(r)}</td></tr>`; }).join('');
 }
 
-try { for (const k of ['capital', 'risk', 'lv', 'sym', 'tf']) { const v = localStorage.getItem('kab_' + k); if (v) $(k).value = v; } } catch (e) {}
+try { for (const k of ['capital', 'risk', 'lv', 'tf']) { const v = localStorage.getItem('kab_' + k); if (v) $(k).value = v; } } catch (e) {}
 const save = k => { try { localStorage.setItem('kab_' + k, $(k).value); } catch (e) {} };
 for (const k of ['capital', 'risk']) $(k).oninput = () => { save(k); renderSizing(); };
 $('lv').onchange = () => { save('lv'); renderSizing(); };
 $('tf').onchange = () => { save('tf'); load(true); };
-$('sym').onchange = () => { save('sym'); load(true); connect(); };
-setInterval(() => { if (Date.now() - seen > 15000) { seen = Date.now(); live = null; if (ws) ws.close(); paintLive(); } }, 5000);
+setInterval(() => { if (Date.now() - seen > 60000) { seen = Date.now(); live = null; if (ws) ws.close(); } paintLive(); }, 5000);
 connect();
+const base = x => x.slice(0, -4);
+async function loadCoins() {
+  for (const host of HOSTS) {
+    try {
+      const r = await fetch(`${host}/api/v3/ticker/24hr?type=MINI`);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      coins = (await r.json()).filter(t => t.symbol.endsWith('USDT') && t.count > 0)
+        .map(t => ({ s: t.symbol, p: +t.lastPrice, ch: +t.lastPrice / +t.openPrice - 1, vol: +t.quoteVolume }))
+        .sort((a, b) => b.vol - a.vol);
+      listCoins(); renderSizing();
+      return;
+    } catch (e) {}
+  }
+  $('count').textContent = 'Coin listesi alınamadı. Listeyi kapatıp yeniden aç.';
+}
+function listCoins() {
+  if (!coins.length) return;
+  const q = $('q').value.trim().toUpperCase().replace('/', '').replace(/(.)USDT$/, '$1');
+  const found = coins.filter(x => base(x.s).includes(q)).sort((a, b) => (base(b.s) === q) - (base(a.s) === q));
+  $('count').textContent = `${found.length} coin · 24 saatlik hacme göre sıralı`;
+  $('list').replaceChildren(...found.map(x => {
+    const b = document.createElement('button'), n = document.createElement('span'), v = document.createElement('span');
+    b.type = 'button'; n.textContent = base(x.s);
+    v.textContent = `${price(x.p)} · ${pct(x.ch)}`; v.className = x.ch >= 0 ? 'yes' : 'no';
+    b.append(n, v); b.onclick = () => pick(x.s);
+    return b;
+  }));
+}
+function showPicker(open) { $('picker').hidden = !open; $('coinBtn').setAttribute('aria-expanded', open); }
+function pick(s) {
+  sym = s; try { localStorage.setItem('kab_sym', s); } catch (e) {}
+  $('coinBtn').textContent = base(s) + '/USDT ▾'; showPicker(false); load(true); connect();
+}
+$('coinBtn').onclick = () => {
+  const open = $('picker').hidden;
+  showPicker(open);
+  if (open) { $('q').value = ''; if (coins.length) listCoins(); else loadCoins(); }
+};
+$('q').oninput = listCoins;
+try { sym = localStorage.getItem('kab_sym') || sym; } catch (e) {}
+$('coinBtn').textContent = base(sym) + '/USDT ▾';
+loadCoins();
 window.addEventListener('resize', renderChart);
 load(true);
 setInterval(() => load(false), 60000);
