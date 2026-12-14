@@ -24,6 +24,10 @@ label input{width:100%;margin-top:2px}
 #yCall{font-size:44px;font-weight:800;line-height:1.2;margin:6px 0 2px}
 #yPrice{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
 #howto ul{padding-left:18px;margin:8px 0 0}
+#durs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 10px}
+#durs button{padding:7px 2px;font-size:13px;line-height:1.35}
+#durs b{display:block;font-size:14px}
+#durs button[aria-pressed="true"]{border:2px solid var(--ink);padding:6px 1px;font-weight:700}
 ul.checks{list-style:none;padding:0;margin:10px 0 0}
 ul.checks li{display:flex;gap:8px;margin:4px 0}
 .yes{color:var(--good);font-weight:700}
@@ -90,13 +94,12 @@ small{color:var(--ink2);font-size:12px}
 
 <section class="card" data-tab="yon">
   <div id="yPrice">—</div>
-  <div class="row" style="align-items:center;margin:10px 0 4px">
-    <label for="hz">Ne kadarlık işlem?</label>
-    <select id="hz"><option value="3">3 saat</option><option value="6">6 saat</option><option value="12">12 saat</option><option value="24">24 saat</option></select>
-  </div>
+  <div class="muted" style="margin-top:8px">Ne kadarlık işlem? Dokun.</div>
+  <div id="durs"></div>
   <div id="yCall">…</div>
   <div id="yWhy">Geçmiş veriler yükleniyor…</div>
   <p>Eğilim: <b id="yTrend">—</b></p>
+  <p class="note" id="yCost" hidden></p>
   <div id="yHist"></div>
   <div class="muted" id="yTime"></div>
 </section>
@@ -120,8 +123,10 @@ small{color:var(--ink2);font-size:12px}
   <b class="no">SHORT ▼</b> fiyat düşerse kazanırsın.<br>
   <b>BEKLE</b> işlem açma. Sık göreceksin, bu normal.
   <ul>
-    <li>Karar kapanan saatlik muma bakar, saat başında yenilenir.</li>
-    <li>İşlem, süre dolunca ya da stop-loss çalışınca biter.</li>
+    <li>Karar kapanan 5 dakikalık muma bakar, 5 dakikada bir yenilenir.</li>
+    <li>Gireceksen karar çıkar çıkmaz gir; geç girersen geçmiş hesabı tutmaz.</li>
+    <li>Girince kapatma saatini not et. Süre dolunca ya da stop-loss çalışınca çık.</li>
+    <li>Süre kısaldıkça masrafın payı büyür, BEKLE daha sık çıkar.</li>
     <li>LONG ya da SHORT yalnızca aynı durum geçmişte masraf sonrası artıda kaldıysa yazar.</li>
     <li>Artı çıkana kadar süre ya da coin değiştirme: yeterince denersen şans eseri iyi görünen biri çıkar.</li>
     <li>Önce birkaç hafta gerçek parasız dene (paper trading).</li>
@@ -131,7 +136,7 @@ small{color:var(--ink2);font-size:12px}
 <section class="card" data-tab="yon">
   <h2>Çıkan sinyaller ne oldu?</h2>
   <table id="log"></table>
-  <p class="muted">Yalnızca sayfa açıkken görülen sinyaller yazılır. Sonuç, o coin'i süre dolduktan sonra açınca dolar (1x, masraf sonrası).</p>
+  <p class="muted">Yalnızca sayfa açıkken, seçili süre için görülen sinyaller yazılır. Sonuç, o coin'i süre dolduktan sonra açınca dolar (1x, masraf sonrası).</p>
 </section>
 
 <section class="card" data-tab="sinyal">
@@ -211,7 +216,7 @@ small{color:var(--ink2);font-size:12px}
 
 <section class="card" data-tab="tarama">
   <h2>Coin tarama</h2>
-  <div class="muted">En çok işlem gören 50 coin'in saatlik eğilimi taranır. Bu liste işlem sinyali değil: coin'e dokun, Yön ekranındaki karara bak.</div>
+  <div class="muted">En çok işlem gören 50 coin'in 5 dakikalık eğilimi taranır. Bu liste işlem sinyali değil: coin'e dokun, Yön ekranındaki karara bak.</div>
   <div class="row" style="margin:10px 0"><button type="button" id="scanBtn" style="flex:1;font-weight:700">Taramayı başlat</button></div>
   <div class="muted" id="scanInfo"></div>
   <div id="scanList"></div>
@@ -234,7 +239,7 @@ small{color:var(--ink2);font-size:12px}
       <dt>RSI</dt><dd>0–100 arası hız göstergesi. 70 üstü "çok hızlı yükselmiş" sayılır.</dd>
       <dt>ATR</dt><dd>Fiyatın bir mumda tipik oynama miktarı.</dd>
       <dt>Long / Short</dt><dd>Long: yükselişe oynamak. Short: düşüşe oynamak.</dd>
-      <dt>Stop-loss</dt><dd>Zararı kesmek için önceden belirlenen kapatma fiyatı. Long'da giriş − 2 × ATR, short'ta giriş + 2 × ATR.</dd>
+      <dt>Stop-loss</dt><dd>Zararı kesmek için önceden belirlenen kapatma fiyatı. Long'da giriş − 2 × ATR, short'ta giriş + 2 × ATR. Yön sekmesinde mesafe süre uzadıkça genişler (5 dakikalık ATR'nin 2–6 katı).</dd>
       <dt>Backtest</dt><dd>Kuralı geçmiş fiyatlarda denemek. Geleceği garanti etmez.</dd>
       <dt>Al-tut</dt><dd>Hiç işlem yapmadan alıp beklemek. Botu bununla kıyasla.</dd>
       <dt>En büyük düşüş</dt><dd>Paranın gördüğü zirveden en derin kayıp (drawdown).</dd>
@@ -382,8 +387,8 @@ function vwap(c, n = 50) {
     return v > 0 ? pv / v : x.c;
   });
 }
-function dailyVol(c, perDay) {
-  const r = c.slice(-101).map((x, i, a) => i ? x.c / a[i - 1].c - 1 : null).slice(1);
+function dailyVol(c, perDay, n = 100) {
+  const r = c.slice(-(n + 1)).map((x, i, a) => i ? x.c / a[i - 1].c - 1 : null).slice(1);
   const m = r.reduce((a, b) => a + b, 0) / r.length;
   return Math.sqrt(r.reduce((a, b) => a + (b - m) ** 2, 0) / r.length * perDay);
 }
@@ -402,8 +407,8 @@ function bootstrap(returns, runs = 2000) {
   const q = p => out[Math.floor(p * (runs - 1))];
   return { out, pProfit: out.filter(x => x > 0).length / runs, p5: q(0.05), p50: q(0.5), p95: q(0.95) };
 }
-function sizing(capital, riskPct, price, atrNow, L = 1, dir = 1, fee = FEE) {
-  const stop = price - dir * 2 * atrNow, stopPct = 2 * atrNow / price;
+function sizing(capital, riskPct, price, atrNow, L = 1, dir = 1, fee = FEE, mult = 2) {
+  const stop = price - dir * mult * atrNow, stopPct = mult * atrNow / price;
   const lossRate = stopPct + 2 * (fee + SLIP);
   const size = Math.min(capital * L, capital * riskPct / 100 / lossRate);
   const liq = L > 1 || dir < 0 ? price * (1 - dir * (1 / L - MMR)) : null;
@@ -419,9 +424,17 @@ function trend(i, c, d) {
 function support(i, d, dir) {
   return [d.rvol[i] > 1, dir > 0 ? d.flow[i] > 0.5 : d.flow[i] < 0.5, d.volr[i] <= 1.5, dir > 0 ? d.power[i] > 1 : d.power[i] < -1].filter(Boolean).length;
 }
-/* One trade: enter at the next open, leave on the 2×ATR stop or after h candles. */
-function trip(c, d, i, h, dir) {
-  const entry = c[i + 1].o, stop = entry - dir * 2 * d.atr[i];
+/* Longer trades need a wider stop. */
+const stopMult = h => Math.max(2, Math.sqrt(h));
+/* Average absolute price change over h candles. */
+function typical(c, h) {
+  let sum = 0;
+  for (let i = h; i < c.length; i++) sum += Math.abs(c[i].c / c[i - h].c - 1);
+  return sum / (c.length - h);
+}
+/* One trade: enter at the next open, leave on the stop or after h candles. */
+function trip(c, d, i, h, dir, mult = 2) {
+  const entry = c[i + 1].o, stop = entry - dir * mult * d.atr[i];
   let exit = c[i + h].c;
   for (let j = i + 1; j <= i + h; j++) {
     const gap = j > i + 1 && dir * (c[j].o - stop) <= 0;
@@ -434,7 +447,7 @@ function history(c, d, h, dir, strong, from = WARMUP) {
   let n = 0, went = 0, won = 0, sum = 0;
   for (let i = from; i + h < c.length; i++) {
     if (trend(i, c, d) !== dir || (support(i, d, dir) >= 3) !== strong) continue;
-    const t = trip(c, d, i, h, dir);
+    const t = trip(c, d, i, h, dir, stopMult(h));
     n++; went += t.went; won += t.net > 0; sum += t.net;
     i += h - 1;
   }
@@ -460,7 +473,7 @@ const pct = v => (v > 0 ? '+' : v < 0 ? '−' : '') + '%' + num(Math.abs(v * 100
 const when = t => new Date(t).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
 const day = t => new Date(t).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: '2-digit' });
 let active = Object.keys(FILTERS), book = null, flow = new Map(), flowStart = 0;
-let hourly = null, outlook = null, hreq = 0, lastDir = 1;
+let fast = null, outlook = null, hreq = 0, busy = 0, tried = 0, lastDir = 1;
 let sym = 'BTCUSDT', coins = [], data = null, request = 0, live = null, ws = null, retry = null, seen = 0;
 const base = x => x.slice(0, -4);
 const fresh = () => live !== null && Date.now() - live.at < 60000;
@@ -593,15 +606,15 @@ function render() {
 }
 
 function renderSizing() {
-  if (!hourly || hourly.sym !== sym || !outlook) return;
-  const { c, d } = hourly, i = c.length - 1, dir = outlook.dir;
+  if (!fast || fast.sym !== sym || !outlook) return;
+  const { c, d } = fast, i = c.length - 1, dir = outlook.dir;
   const capital = +$('capital').value, risk = +$('risk').value;
   if (!(capital > 0) || !(risk > 0 && risk <= 100)) { $('sizing').textContent = 'Pozitif bir tutar ve 0–100 arası bir yüzde gir.'; return; }
   if (!dir || stale(c)) { $('sizing').innerHTML = `<div class="muted">${dir ? 'Veri eski; hesap yok.' : 'Yön belli değil; hesap yok.'}</div>`; lastSize = null; renderFutures(); return; }
-  const L = +$('lv').value, now = fresh() ? live.p : c[i].c, h = +$('hz').value;
-  const s = sizing(capital, risk, now, d.atr[i], L, dir, FFEE);
+  const L = +$('lv').value, now = fresh() ? live.p : c[i].c, h = dur / 5;
+  const s = sizing(capital, risk, now, d.atr[i], L, dir, FFEE, stopMult(h));
   lastSize = s.size; lastDir = dir; renderFutures();
-  const move = dailyVol(c, 24);
+  const move = dailyVol(c, 288, 2016);
   const coin = coins.find(x => x.s === sym);
   const side = dir > 0 ? 'LONG' : 'SHORT';
   $('sizing').innerHTML = `${outlook.action ? '' : `<p class="note"><b>Bot BEKLE diyor.</b> Aşağısı yalnızca ${side} örnek hesabı.</p>`}
@@ -610,9 +623,10 @@ function renderSizing() {
       <tr><td>Pozisyon büyüklüğü</td><td><b>${num(s.size)} USDT</b></td></tr>
       <tr><td>Ayıracağın teminat (margin)</td><td><b>${num(s.margin)} USDT</b></td></tr>
       <tr><td>Stop-loss fiyatı (${pct(-dir * s.stopPct)})</td><td><b>${price(s.stop)}</b></td></tr>
-      ${outlook.action ? `<tr><td>Süre dolumu: bu saatte kapat</td><td><b>${until(c[i].ct + 1 + h * HOUR)}</b></td></tr>` : ''}
+      ${outlook.action ? `<tr><td>Süre dolumu: bu saatte kapat</td><td><b>${until(c[i].ct + 1 + h * STEP)}</b></td></tr>` : ''}
       <tr><td>Liquidation fiyatı (yaklaşık)</td><td><b>${s.liq === null ? '—' : price(s.liq)}</b></td></tr>
       <tr><td>Stop çalışırsa yaklaşık kayıp</td><td><b>${num(s.loss)} USDT</b></td></tr>
+      <tr><td>Komisyon + slippage (giriş ve çıkış)</td><td><b>${num(s.size * COST)} USDT</b></td></tr>
       <tr><td>Stop'un önce çalışacağı en yüksek kaldıraç</td><td><b>≈ ${s.maxL}x</b></td></tr>
       <tr><td>Bu coin'in tipik günlük oynaması</td><td><b>±%${num(move * 100, 1)}</b></td></tr>
     </table>
@@ -623,75 +637,104 @@ function renderSizing() {
 }
 
 /* ---- direction ---- */
-const HOUR = 3600000;
+const STEP = 5 * 60000;
+const DURS = [[20, '20 dk', '20 dakikalık'], [40, '40 dk', '40 dakikalık'], [60, '1 saat', '1 saatlik'], [90, '1,5 saat', '1,5 saatlik'], [120, '2 saat', '2 saatlik'], [180, '3 saat', '3 saatlik']];
+let dur = 20;
+try { const v = +localStorage.getItem('kab_dur'); if (DURS.some(x => x[0] === v)) dur = v; } catch (e) {}
+const durName = h => (DURS.find(x => x[0] === h * 5) || [0, h * 5 + ' dk'])[1];
 const clock = t => new Date(t).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
 const until = t => (new Date(t).toDateString() === new Date().toDateString() ? '' : 'yarın ') + clock(t);
 const pct2 = v => (v > 0 ? '+' : v < 0 ? '−' : '') + '%' + num(Math.abs(v * 100), 2);
-const stale = c => Date.now() - c[c.length - 1].ct > HOUR + 5 * 60000;
-async function loadHourly(full) {
+const stale = c => Date.now() - c[c.length - 1].ct > STEP + 2 * 60000;
+async function loadFast(full) {
   const id = ++hreq, s = sym;
+  busy = id; tried = Date.now();
   try {
-    const old = !full && hourly && hourly.sym === s ? hourly.c : null;
-    let c = await klines(s, '1h', old ? 1 : 6);
+    let old = !full && fast && fast.sym === s ? fast.c : null;
+    let c = await klines(s, '5m', old ? 1 : 10);
+    if (old && c.length && c[0].t > old[old.length - 1].t + STEP) { old = null; c = await klines(s, '5m', 10); }
     if (id !== hreq || s !== sym) return;
-    if (old && c.length) { const next = old.filter(k => k.t < c[0].t).concat(c).slice(-6000); next.forming = c.forming; c = next; }
-    if (c.length < 200) throw Object.assign(new Error('kısa geçmiş'), { short: true });
-    hourly = { sym: s, c, d: indicators(c) };
+    if (old && c.length) { const next = old.filter(k => k.t < c[0].t).concat(c).slice(-10000); next.forming = c.forming; c = next; }
+    if (c.length < 600) throw Object.assign(new Error('kısa geçmiş'), { short: true });
+    fast = { sym: s, c, d: indicators(c) };
     renderOutlook();
   } catch (e) {
     if (id !== hreq) return;
-    if (hourly && hourly.sym === sym) { renderOutlook(); return; }
+    if (fast && fast.sym === sym) { renderOutlook(); return; }
     $('yCall').textContent = 'BEKLE'; $('yCall').style.color = 'var(--ink)';
     $('yWhy').textContent = e.short ? 'Bu coin\'in geçmişi karar vermek için çok kısa.' : 'Veri alınamadı. Bağlantını kontrol edip sayfayı yenile.';
-  }
+  } finally { if (busy === id) busy = 0; }
 }
+/* Fetch again as soon as a new 5 minute candle has closed. */
+function tick() {
+  if (busy) return;
+  const have = fast && fast.sym === sym;
+  if (have && stale(fast.c) && !$('yWhy').textContent.startsWith('Veri eski')) renderOutlook();
+  if (have ? Date.now() - fast.c[fast.c.length - 1].ct > STEP + 2000 && Date.now() - tried > 5000 : Date.now() - tried > 30000) loadFast(false);
+}
+const callName = a => a > 0 ? 'LONG ▲' : a < 0 ? 'SHORT ▼' : 'BEKLE';
+const callColor = a => a > 0 ? 'var(--good)' : a < 0 ? 'var(--bad)' : 'var(--ink)';
 function renderOutlook() {
-  if (!hourly || hourly.sym !== sym) return;
-  const { c, d } = hourly, i = c.length - 1, h = +$('hz').value;
-  const r = outlook = decide(c, d, h);
-  const old = stale(c), act = old ? 0 : r.action;
+  if (!fast || fast.sym !== sym) return;
+  const { c, d } = fast, i = c.length - 1, old = stale(c);
+  const every = DURS.map(([m]) => decide(c, d, m / 5));
+  const at = DURS.findIndex(x => x[0] === dur), [, after, long] = DURS[at], h = dur / 5;
+  const r = outlook = every[at], act = old ? 0 : r.action;
   const side = r.dir > 0 ? 'long' : 'short', way = r.dir > 0 ? 'yukarı' : 'aşağı';
-  $('yCall').textContent = act > 0 ? 'LONG ▲' : act < 0 ? 'SHORT ▼' : 'BEKLE';
-  $('yCall').style.color = act > 0 ? 'var(--good)' : act < 0 ? 'var(--bad)' : 'var(--ink)';
+  $('durs').innerHTML = DURS.map(([m, label], k) => { const a = old ? 0 : every[k].action; return `<button type="button" data-m="${m}" aria-pressed="${m === dur}">${label}<b style="color:${callColor(a)}">${callName(a)}</b></button>`; }).join('');
+  $('yCall').textContent = callName(act); $('yCall').style.color = callColor(act);
   $('yWhy').textContent = old ? 'Veri eski: bağlantını kontrol et. Eski veriyle işlem açma.' : {
     flat: 'Yön belli değil.',
     few: `Geçmişte benzer örnek az (${r.all && r.all.n}); güvenilmez.`,
-    lost: `Yön ${way} görünüyor ama geçmişte bu durumda ${h} saatlik ${side} ortalamada para kaybettirdi.`,
+    lost: `Yön ${way} görünüyor ama geçmişte bu durumda ${long} ${side} ortalamada para kaybettirdi.`,
     weak: `Geçmişte ${side} işlemlerin yarıdan fazlası zararla bitti.`,
     recent: `Eskiden işe yaramış ama son dönemde çalışmıyor.`,
-    ok: `Geçmişte bu durumda ${h} saatlik ${side} masraf sonrası artıda kalmış. Garanti değil.`,
+    ok: `Geçmişte bu durumda ${long} ${side} masraf sonrası artıda kalmış. Garanti değil.`,
   }[r.why];
   $('yTrend').innerHTML = r.dir ? `<span class="${r.dir > 0 ? 'yes' : 'no'}">${r.dir > 0 ? '▲ Yukarı' : '▼ Aşağı'}</span> · ${r.strong ? 'güçlü' : 'zayıf'} <span class="muted">(ek eksen desteği: ${r.score}/4)</span>` : 'belli değil';
+  const move = typical(c, h), need = 0.5 + COST / (2 * move);
+  $('yCost').hidden = false;
+  $('yCost').textContent = `Bu sürede fiyat ortalama ±%${num(move * 100, 2)} oynuyor, masraf %${num(COST * 100, 2)}. ` + (need < 1 ? `Zarar etmemek için kabaca 100 işlemin ${Math.ceil(need * 100 - 1e-9)}'${suffix(Math.ceil(need * 100 - 1e-9))} doğru bilmek gerekir.` : 'Masraf tipik hareketten büyük: bu süre mantıklı değil.');
   const a = r.all, share = x => `100'de ${Math.round(x / a.n * 100)}`;
-  $('yHist').innerHTML = r.dir && a.n ? `<div class="muted">Geçmişte aynı durum ${a.n} kez görüldü (${day(c[WARMUP].t)} – ${day(c[i].t)}). ${h} saat sonra:</div>
+  $('yHist').innerHTML = r.dir && a.n ? `<div class="muted">Geçmişte aynı durum ${a.n} kez görüldü (${day(c[WARMUP].t)} – ${day(c[i].t)}). ${after} sonra:</div>
     <table>
       <tr><td>Fiyat ${r.dir > 0 ? 'yükselmişti' : 'düşmüştü'}</td><td><b>${share(a.went)}</b></td></tr>
       <tr><td>İşlem kârla bitmişti (masraf sonrası)</td><td><b>${share(a.won)}</b></td></tr>
       <tr><td>Ortalama sonuç (1x, masraf sonrası)</td><td class="${a.avg > 0 ? 'yes' : 'no'}">${pct2(a.avg)}</td></tr>
       ${r.recent.n ? `<tr><td>Son dönemde ortalama (${r.recent.n} örnek)</td><td class="${r.recent.avg > 0 ? 'yes' : 'no'}">${pct2(r.recent.avg)}</td></tr>` : ''}
     </table>` : '';
-  $('yTime').textContent = `Karar ${clock(c[i].ct + 1)} itibarıyla; ${clock(c[i].ct + 1 + HOUR)}'da yenilenir.`;
+  $('yTime').textContent = `Karar saati ${clock(c[i].ct + 1)} · sonraki karar ${clock(c[i].ct + 1 + STEP)}`;
   track(act, h);
   renderSizing();
+}
+/* Turkish locative ending for a number: 90'ında, 62'sinde. */
+function suffix(n) {
+  const ones = ['', 'inde', 'sinde', 'ünde', 'ünde', 'inde', 'sında', 'sinde', 'inde', 'unda'];
+  const tens = { 10: 'unda', 20: 'sinde', 30: 'unda', 40: 'ında', 50: 'sinde', 60: 'ında', 70: 'inde', 80: 'inde', 90: 'ında', 100: 'ünde' };
+  return n % 10 ? ones[n % 10] : tens[n] || 'ında';
 }
 
 /* ---- signal log ---- */
 let log = [];
-try { log = JSON.parse(localStorage.getItem('kab_log2')) || []; } catch (e) {}
+try { log = JSON.parse(localStorage.getItem('kab_log3')) || []; } catch (e) {}
 function track(act, h) {
-  const { c, d } = hourly, last = c[c.length - 1];
+  const { c, d } = fast, t = c[c.length - 1].ct + 1;
   let changed = false;
   for (const x of log) {
     if (x.s !== sym || x.res !== undefined) continue;
     const j = c.findIndex(k => k.t === x.t);
-    if (j > 0 && j + x.h - 1 < c.length) { x.res = trip(c, d, j - 1, x.h, x.dir).net; changed = true; }
+    if (j > 0 && j + x.h - 1 < c.length) { x.res = trip(c, d, j - 1, x.h, x.dir, stopMult(x.h)).net; changed = true; }
   }
-  const t = last.ct + 1;
-  if (act && !log.some(x => x.s === sym && x.h === h && x.dir === act && t < x.t + x.h * HOUR)) {
+  if (act && !log.some(x => x.s === sym && x.h === h && x.dir === act && t < x.t + x.h * STEP)) {
     log = [{ s: sym, h, dir: act, t }, ...log].slice(0, 50); changed = true;
   }
-  if (changed) { try { localStorage.setItem('kab_log2', JSON.stringify(log)); } catch (e) {} renderLog(); }
+  if (changed) { try { localStorage.setItem('kab_log3', JSON.stringify(log)); } catch (e) {} renderLog(); }
 }
+function renderLog() {
+  $('log').innerHTML = log.length ? '<tr><th>Saat</th><th>Coin</th><th>Yön</th><th>Sonuç</th></tr>' + log.slice(0, 12).map(x =>
+    `<tr><td>${clock(x.t)}–${clock(x.t + x.h * STEP)}<br><small>${day(x.t)}</small></td><td>${esc(base(x.s))} · ${durName(x.h)}</td><td class="${x.dir > 0 ? 'yes' : 'no'}">${x.dir > 0 ? 'LONG' : 'SHORT'}</td><td>${x.res === undefined ? 'bekliyor' : pct2(x.res)}</td></tr>`).join('') : '<tr><td class="muted">Henüz LONG ya da SHORT çıkmadı.</td></tr>';
+}
+
 function renderChart() {
   if (!data) return;
   const { c, d, res } = data;
@@ -809,11 +852,6 @@ async function loadFrames() {
   if (s === sym) $('frames').innerHTML = '<tr><th>Süre</th><th>Yön</th><th>RSI</th></tr>' + rows.join('');
 }
 
-function renderLog() {
-  $('log').innerHTML = log.length ? '<tr><th>Zaman</th><th>Coin</th><th>Yön</th><th>Sonuç</th></tr>' + log.slice(0, 12).map(x =>
-    `<tr><td>${when(x.t)}</td><td>${esc(base(x.s))} · ${x.h} sa</td><td class="${x.dir > 0 ? 'yes' : 'no'}">${x.dir > 0 ? 'LONG' : 'SHORT'}</td><td>${x.res === undefined ? 'bekliyor' : pct2(x.res)}</td></tr>`).join('') : '<tr><td class="muted">Henüz LONG ya da SHORT çıkmadı.</td></tr>';
-}
-
 /* ---- scanner ---- */
 const STABLE = new Set(['USDC', 'FDUSD', 'TUSD', 'USDP', 'DAI', 'EUR', 'EURI', 'AEUR', 'USD1', 'USDE', 'XUSD', 'BFUSD', 'PYUSD', 'RLUSD', 'USDS']);
 async function scan() {
@@ -825,7 +863,7 @@ async function scan() {
     while (queue.length) {
       const x = queue.shift();
       try {
-        const c = (await api(`/api/v3/klines?symbol=${encodeURIComponent(x.s)}&interval=1h&limit=500`)).map(toCandle).filter(k => k.ct < Date.now());
+        const c = (await api(`/api/v3/klines?symbol=${encodeURIComponent(x.s)}&interval=5m&limit=500`)).map(toCandle).filter(k => k.ct < Date.now());
         if (c.length >= 100) {
           const d = indicators(c), i = c.length - 1, dir = trend(i, c, d);
           if (dir) out.push({ s: x.s, rank: x.rank, price: c[i].c, dir, score: support(i, d, dir) });
@@ -886,12 +924,17 @@ function renderTables() {
     T.slice(-8).reverse().map(t => { const r = t.exit / t.entry - 1 - (FEE + SLIP) * (1 + t.exit / t.entry); return `<tr><td>${day(c[t.ei].t)}<br>${price(t.entry)}</td><td>${day(c[t.xi].t)}<br>${price(t.exit)}</td><td>${t.why === 'stop' ? 'stop-loss' : 'yön döndü'}</td><td class="${r > 0 ? 'yes' : 'no'}">${pct(r)}</td></tr>`; }).join('');
 }
 
-try { for (const k of ['capital', 'risk', 'lv', 'tf', 'hz']) { const v = localStorage.getItem('kab_' + k); if (v) $(k).value = v; } } catch (e) {}
+try { for (const k of ['capital', 'risk', 'lv', 'tf']) { const v = localStorage.getItem('kab_' + k); if (v) $(k).value = v; } } catch (e) {}
 const save = k => { try { localStorage.setItem('kab_' + k, $(k).value); } catch (e) {} };
 for (const k of ['capital', 'risk']) $(k).oninput = () => { save(k); renderSizing(); };
 $('lv').onchange = () => { save('lv'); renderSizing(); };
 $('tf').onchange = () => { save('tf'); load(true); };
-$('hz').onchange = () => { save('hz'); renderOutlook(); };
+$('durs').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  dur = +b.dataset.m; try { localStorage.setItem('kab_dur', dur); } catch (e) {}
+  renderOutlook();
+};
 setInterval(() => { if (Date.now() - seen > 60000) { seen = Date.now(); live = null; if (ws) ws.close(); } paintLive(); }, 5000);
 connect();
 async function loadCoins() {
@@ -926,7 +969,7 @@ function pick(s) {
   sym = s; try { localStorage.setItem('kab_sym', s); } catch (e) {}
   $('coinBtn').textContent = base(s) + '/USDT ▾'; showPicker(false); load(true); connect();
   futures = null; lastSize = null; renderFutures(); loadFutures();
-  hourly = null; outlook = null; $('yCall').textContent = '…'; $('yWhy').textContent = 'Geçmiş veriler yükleniyor…'; $('yTrend').textContent = '—'; for (const k of ['yHist', 'yTime', 'sizing']) $(k).innerHTML = ''; paintLive(); loadHourly(true);
+  fast = null; outlook = null; $('durs').innerHTML = ''; $('yCost').hidden = true; $('yCall').textContent = '…'; $('yWhy').textContent = 'Geçmiş veriler yükleniyor…'; $('yTrend').textContent = '—'; for (const k of ['yHist', 'yTime', 'sizing']) $(k).innerHTML = ''; paintLive(); loadFast(true);
   if (!$('frames').closest('section').hidden) loadFrames();
 }
 $('coinBtn').onclick = () => {
@@ -955,8 +998,8 @@ setInterval(loadFutures, 60000);
 window.addEventListener('resize', renderChart);
 load(true);
 setInterval(() => load(false), 60000);
-loadHourly(true);
-setInterval(() => loadHourly(false), 60000);
+loadFast(true);
+setInterval(tick, 2000);
 </script>
 </body>
 </html>
