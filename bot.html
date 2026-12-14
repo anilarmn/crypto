@@ -21,6 +21,9 @@ label input{width:100%;margin-top:2px}
 .muted{color:var(--ink2);font-size:13px}
 #livePrice{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
 #state{font-size:24px;font-weight:700;margin-top:10px}
+#yCall{font-size:44px;font-weight:800;line-height:1.2;margin:6px 0 2px}
+#yPrice{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+#howto ul{padding-left:18px;margin:8px 0 0}
 ul.checks{list-style:none;padding:0;margin:10px 0 0}
 ul.checks li{display:flex;gap:8px;margin:4px 0}
 .yes{color:var(--good);font-weight:700}
@@ -78,14 +81,61 @@ small{color:var(--ink2);font-size:12px}
 </div>
 <div class="card" id="error"></div>
 <nav role="tablist">
-  <button type="button" role="tab" data-go="sinyal">Sinyal</button>
+  <button type="button" role="tab" data-go="yon">Yön</button>
+  <button type="button" role="tab" data-go="sinyal">Detay</button>
   <button type="button" role="tab" data-go="grafik">Grafik</button>
   <button type="button" role="tab" data-go="test">Test</button>
   <button type="button" role="tab" data-go="tarama">Tarama</button>
 </nav>
 
+<section class="card" data-tab="yon">
+  <div id="yPrice">—</div>
+  <div class="row" style="align-items:center;margin:10px 0 4px">
+    <label for="hz">Ne kadarlık işlem?</label>
+    <select id="hz"><option value="3">3 saat</option><option value="6">6 saat</option><option value="12">12 saat</option><option value="24">24 saat</option></select>
+  </div>
+  <div id="yCall">…</div>
+  <div id="yWhy">Geçmiş veriler yükleniyor…</div>
+  <p>Eğilim: <b id="yTrend">—</b></p>
+  <div id="yHist"></div>
+  <div class="muted" id="yTime"></div>
+</section>
+
+<section class="card" data-tab="yon">
+  <h2>İşlem açarsan</h2>
+  <div class="row">
+    <label>Paran (USDT)<input id="capital" type="number" inputmode="decimal" min="0" value="1000"></label>
+    <label>En fazla kayıp (%)<input id="risk" type="number" inputmode="decimal" min="0.1" max="100" step="0.1" value="1"></label>
+  </div>
+  <div class="row"><label for="lv">Kaldıraç</label>
+    <select id="lv"><option value="1">1x (yok)</option><option value="2">2x</option><option value="3">3x</option><option value="5">5x</option><option value="10">10x</option><option value="15">15x</option><option value="20">20x</option></select>
+  </div>
+  <div id="sizing"></div>
+  <p class="muted">Stop-loss'u borsaya emir olarak sen girmelisin. Funding fee dahil değil. Listedeki her coin'de kaldıraçlı işlem yoktur; küçük coin'lerde limit daha düşük, liquidation daha erken olabilir.</p>
+</section>
+
+<section class="card" data-tab="yon" id="howto">
+  <h2>Nasıl okunur?</h2>
+  <b class="yes">LONG ▲</b> fiyat yükselirse kazanırsın.<br>
+  <b class="no">SHORT ▼</b> fiyat düşerse kazanırsın.<br>
+  <b>BEKLE</b> işlem açma. Sık göreceksin, bu normal.
+  <ul>
+    <li>Karar kapanan saatlik muma bakar, saat başında yenilenir.</li>
+    <li>İşlem, süre dolunca ya da stop-loss çalışınca biter.</li>
+    <li>LONG ya da SHORT yalnızca aynı durum geçmişte masraf sonrası artıda kaldıysa yazar.</li>
+    <li>Artı çıkana kadar süre ya da coin değiştirme: yeterince denersen şans eseri iyi görünen biri çıkar.</li>
+    <li>Önce birkaç hafta gerçek parasız dene (paper trading).</li>
+  </ul>
+</section>
+
+<section class="card" data-tab="yon">
+  <h2>Çıkan sinyaller ne oldu?</h2>
+  <table id="log"></table>
+  <p class="muted">Yalnızca sayfa açıkken görülen sinyaller yazılır. Sonuç, o coin'i süre dolduktan sonra açınca dolar (1x, masraf sonrası).</p>
+</section>
+
 <section class="card" data-tab="sinyal">
-  <h2>Şu anki durum</h2>
+  <h2>Long kuralı <span class="muted">(seçtiğin zaman dilimi)</span></h2>
   <div id="livePrice">—</div>
   <div class="muted" id="liveInfo">Canlı fiyat bağlantısı bekleniyor…</div>
   <div id="state">Yükleniyor…</div>
@@ -103,21 +153,8 @@ small{color:var(--ink2);font-size:12px}
 
 <section class="card" data-tab="test">
   <h2>Sinyal hangi eksenlere baksın?</h2>
-  <div class="muted">Temel 3 koşul hep açık: yön, fiyat ve RSI.</div>
+  <div class="muted">Bu sekme Detay'daki long kuralını sınar; Yön sekmesini etkilemez. Temel 3 koşul hep açık: yön, fiyat ve RSI.</div>
   <div id="filters"></div>
-</section>
-
-<section class="card" data-tab="sinyal">
-  <h2>Alırsan ne kadar almalısın?</h2>
-  <div class="row">
-    <label>Paran (USDT)<input id="capital" type="number" inputmode="decimal" min="0" value="1000"></label>
-    <label>Bir işlemde en fazla kayıp (%)<input id="risk" type="number" inputmode="decimal" min="0.1" max="100" step="0.1" value="1"></label>
-  </div>
-  <div class="row"><label for="lv">Kaldıraç</label>
-    <select id="lv"><option value="1">1x (yok)</option><option value="2">2x</option><option value="3">3x</option><option value="5">5x</option><option value="10">10x</option><option value="15">15x</option><option value="20">20x</option></select>
-  </div>
-  <div id="sizing"></div>
-  <p class="muted">Stop-loss'u borsada emir olarak sen girmelisin. Kural yalnızca yükselişe (long) oynar. Funding fee dahil değil. Listedeki her coin'de kaldıraçlı işlem yoktur; küçük coin'lerde borsa limiti daha düşük, liquidation daha erken olabilir.</p>
 </section>
 
 <section class="card" data-tab="grafik">
@@ -166,12 +203,6 @@ small{color:var(--ink2);font-size:12px}
   <p class="muted">Bilgi amaçlı; al sinyaline girmez.</p>
 </section>
 
-<section class="card" data-tab="sinyal">
-  <h2>Sinyal günlüğü</h2>
-  <table id="log"></table>
-  <p class="muted">Yalnızca sayfa açıkken görülen AL ve ÇIK sinyalleri yazılır. Paper trading için kullan.</p>
-</section>
-
 <section class="card" data-tab="grafik">
   <h2>Zaman dilimleri</h2>
   <table id="frames"></table>
@@ -180,7 +211,7 @@ small{color:var(--ink2);font-size:12px}
 
 <section class="card" data-tab="tarama">
   <h2>Coin tarama</h2>
-  <div class="muted">En çok işlem gören 50 coin, seçili zaman dilimi ve filtrelerle taranır.</div>
+  <div class="muted">En çok işlem gören 50 coin'in saatlik eğilimi taranır. Bu liste işlem sinyali değil: coin'e dokun, Yön ekranındaki karara bak.</div>
   <div class="row" style="margin:10px 0"><button type="button" id="scanBtn" style="flex:1;font-weight:700">Taramayı başlat</button></div>
   <div class="muted" id="scanInfo"></div>
   <div id="scanList"></div>
@@ -202,7 +233,8 @@ small{color:var(--ink2);font-size:12px}
       <dt>EMA</dt><dd>Son fiyatlara daha çok ağırlık veren ortalama. Yönü gösterir.</dd>
       <dt>RSI</dt><dd>0–100 arası hız göstergesi. 70 üstü "çok hızlı yükselmiş" sayılır.</dd>
       <dt>ATR</dt><dd>Fiyatın bir mumda tipik oynama miktarı.</dd>
-      <dt>Stop-loss</dt><dd>Zararı kesmek için önceden belirlenen satış fiyatı. Burada: alış − 2 × ATR.</dd>
+      <dt>Long / Short</dt><dd>Long: yükselişe oynamak. Short: düşüşe oynamak.</dd>
+      <dt>Stop-loss</dt><dd>Zararı kesmek için önceden belirlenen kapatma fiyatı. Long'da giriş − 2 × ATR, short'ta giriş + 2 × ATR.</dd>
       <dt>Backtest</dt><dd>Kuralı geçmiş fiyatlarda denemek. Geleceği garanti etmez.</dd>
       <dt>Al-tut</dt><dd>Hiç işlem yapmadan alıp beklemek. Botu bununla kıyasla.</dd>
       <dt>En büyük düşüş</dt><dd>Paranın gördüğü zirveden en derin kayıp (drawdown).</dd>
@@ -210,11 +242,12 @@ small{color:var(--ink2);font-size:12px}
     </dl>
   </details>
 </section>
-<p class="muted">Yatırım tavsiyesi değildir. Veri: Binance açık piyasa verisi. Alım-satım komisyonu %0,1 ve fiyat kayması (slippage) %0,05 varsayıldı.</p>
+<p class="muted">Yatırım tavsiyesi değildir. Veri: Binance açık piyasa verisi. Varsayılan komisyon: Yön sekmesinde %0,05 (futures), Test sekmesinde %0,1; her alım ve satımda ayrıca %0,05 fiyat kayması (slippage).</p>
 </main>
 
 <script id="core">
 const FEE = 0.001, SLIP = 0.0005, MMR = 0.005, WARMUP = 50;
+const FFEE = 0.0005, COST = 2 * (FFEE + SLIP); /* futures round trip */
 
 function ema(v, n) {
   const out = new Array(v.length).fill(null);
@@ -369,12 +402,52 @@ function bootstrap(returns, runs = 2000) {
   const q = p => out[Math.floor(p * (runs - 1))];
   return { out, pProfit: out.filter(x => x > 0).length / runs, p5: q(0.05), p50: q(0.5), p95: q(0.95) };
 }
-function sizing(capital, riskPct, price, atrNow, L = 1) {
-  const stop = price - 2 * atrNow;
-  const lossRate = (price - stop) / price + 2 * (FEE + SLIP);
+function sizing(capital, riskPct, price, atrNow, L = 1, dir = 1, fee = FEE) {
+  const stop = price - dir * 2 * atrNow, stopPct = 2 * atrNow / price;
+  const lossRate = stopPct + 2 * (fee + SLIP);
   const size = Math.min(capital * L, capital * riskPct / 100 / lossRate);
-  const liq = L > 1 ? price * (1 - 1 / L + MMR) : null;
-  return { stop, size, margin: size / L, liq, maxL: Math.min(20, Math.max(1, Math.floor(1 / ((price - stop) / price + MMR)))), loss: size * lossRate, stopPct: (price - stop) / price };
+  const liq = L > 1 || dir < 0 ? price * (1 - dir * (1 / L - MMR)) : null;
+  return { stop, size, margin: size / L, liq, maxL: Math.min(20, Math.max(1, Math.floor(1 / (stopPct + MMR)))), loss: size * lossRate, stopPct };
+}
+/* Direction on a closed candle: 1 up, -1 down, 0 unclear. */
+function trend(i, c, d) {
+  if (d.e20[i] > d.e50[i] && c[i].c > d.e20[i] && d.rsi[i] > 50 && d.rsi[i] < 70) return 1;
+  if (d.e20[i] < d.e50[i] && c[i].c < d.e20[i] && d.rsi[i] < 50 && d.rsi[i] > 30) return -1;
+  return 0;
+}
+/* How many of the four extra axes agree with the direction. */
+function support(i, d, dir) {
+  return [d.rvol[i] > 1, dir > 0 ? d.flow[i] > 0.5 : d.flow[i] < 0.5, d.volr[i] <= 1.5, dir > 0 ? d.power[i] > 1 : d.power[i] < -1].filter(Boolean).length;
+}
+/* One trade: enter at the next open, leave on the 2×ATR stop or after h candles. */
+function trip(c, d, i, h, dir) {
+  const entry = c[i + 1].o, stop = entry - dir * 2 * d.atr[i];
+  let exit = c[i + h].c;
+  for (let j = i + 1; j <= i + h; j++) {
+    const gap = j > i + 1 && dir * (c[j].o - stop) <= 0;
+    if (gap || dir * ((dir > 0 ? c[j].l : c[j].h) - stop) <= 0) { exit = gap ? c[j].o : stop; break; }
+  }
+  return { went: dir * (c[i + h].c - entry) > 0, net: dir * (exit / entry - 1) - COST };
+}
+/* The other times the same direction and strength showed up (trades never overlap). */
+function history(c, d, h, dir, strong, from = WARMUP) {
+  let n = 0, went = 0, won = 0, sum = 0;
+  for (let i = from; i + h < c.length; i++) {
+    if (trend(i, c, d) !== dir || (support(i, d, dir) >= 3) !== strong) continue;
+    const t = trip(c, d, i, h, dir);
+    n++; went += t.went; won += t.net > 0; sum += t.net;
+    i += h - 1;
+  }
+  return { n, went, won, avg: n ? sum / n : 0 };
+}
+function decide(c, d, h) {
+  const i = c.length - 1, dir = trend(i, c, d);
+  if (!dir) return { dir: 0, action: 0, why: 'flat' };
+  const score = support(i, d, dir), strong = score >= 3;
+  const all = history(c, d, h, dir, strong);
+  const recent = history(c, d, h, dir, strong, WARMUP + Math.floor((c.length - WARMUP) * 0.7));
+  const why = all.n < 30 ? 'few' : all.avg <= 0 ? 'lost' : all.won < all.n / 2 ? 'weak' : recent.n < 10 || recent.avg <= 0 ? 'recent' : 'ok';
+  return { dir, score, strong, all, recent, why, action: why === 'ok' ? dir : 0 };
 }
 </script>
 
@@ -387,7 +460,9 @@ const pct = v => (v > 0 ? '+' : v < 0 ? '−' : '') + '%' + num(Math.abs(v * 100
 const when = t => new Date(t).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
 const day = t => new Date(t).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: '2-digit' });
 let active = Object.keys(FILTERS), book = null, flow = new Map(), flowStart = 0;
+let hourly = null, outlook = null, hreq = 0, lastDir = 1;
 let sym = 'BTCUSDT', coins = [], data = null, request = 0, live = null, ws = null, retry = null, seen = 0;
+const base = x => x.slice(0, -4);
 const fresh = () => live !== null && Date.now() - live.at < 60000;
 
 const toCandle = k => ({ t: k[0], ct: k[6], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5], tb: +k[9] });
@@ -400,12 +475,12 @@ async function api(path) {
   }
   throw lastError;
 }
-async function klines(sym, tf) {
+async function klines(sym, tf, pages = 3) {
   let lastError;
   for (const host of HOSTS) {
     try {
       let all = [], end = null;
-      for (let p = 0; p < 3; p++) {
+      for (let p = 0; p < pages; p++) {
         const r = await fetch(`${host}/api/v3/klines?symbol=${encodeURIComponent(sym)}&interval=${tf}&limit=1000${end ? '&endTime=' + end : ''}`);
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const rows = await r.json();
@@ -424,7 +499,7 @@ async function klines(sym, tf) {
 
 async function load(clear) {
   const id = ++request;
-  if (clear) { data = null; $('state').textContent = 'Yükleniyor…'; $('stateText').textContent = ''; $('checks').innerHTML = ''; for (const k of ['sizing', 'svg', 'range', 'bt', 'verdict', 'lev', 'trades', 'updated', 'abl', 'score', 'luck', 'frames']) $(k).innerHTML = ''; }
+  if (clear) { data = null; $('state').textContent = 'Yükleniyor…'; $('stateText').textContent = ''; $('checks').innerHTML = ''; for (const k of ['svg', 'range', 'bt', 'verdict', 'lev', 'trades', 'updated', 'abl', 'score', 'luck', 'frames']) $(k).innerHTML = ''; }
   try {
     const c = await klines(sym, $('tf').value);
     if (id !== request) return;
@@ -453,12 +528,12 @@ function renderState() {
   else if (res.pending !== null) { state = 'AL SİNYALİ'; color = 'var(--good)'; text = 'Tüm koşullar son kapanan mumda sağlandı.'; }
   else { state = 'BEKLE'; text = 'Şu an kurala göre alım yok.'; }
   $('state').textContent = state; $('state').style.color = color; $('stateText').textContent = text;
-  record(state);
 }
 
 function paintLive() {
   $('livePrice').textContent = fresh() ? price(live.p) + ' USDT' : '—';
   $('liveInfo').textContent = fresh() ? `Canlı · 24 saatte ${pct(live.p / live.open - 1)}${Date.now() - live.at > 5000 ? ` · ${Math.round((Date.now() - live.at) / 1000)} sn önce` : ''}` : 'Canlı fiyat bağlantısı bekleniyor…';
+  $('yPrice').textContent = `${base(sym)} ${fresh() ? price(live.p) + ' USDT' : '—'}`;
   renderState(); renderSizing();
 }
 
@@ -518,33 +593,105 @@ function render() {
 }
 
 function renderSizing() {
-  if (!data) return;
-  const { c, d, res } = data, i = c.length - 1;
+  if (!hourly || hourly.sym !== sym || !outlook) return;
+  const { c, d } = hourly, i = c.length - 1, dir = outlook.dir;
   const capital = +$('capital').value, risk = +$('risk').value;
   if (!(capital > 0) || !(risk > 0 && risk <= 100)) { $('sizing').textContent = 'Pozitif bir tutar ve 0–100 arası bir yüzde gir.'; return; }
-  const L = +$('lv').value, now = fresh() ? live.p : c[i].c;
-  const s = sizing(capital, risk, now, d.atr[i], L);
-  lastSize = s.size; renderFutures();
-  const move = dailyVol(c, { '1h': 24, '4h': 6, '1d': 1 }[$('tf').value]);
+  if (!dir || stale(c)) { $('sizing').innerHTML = `<div class="muted">${dir ? 'Veri eski; hesap yok.' : 'Yön belli değil; hesap yok.'}</div>`; lastSize = null; renderFutures(); return; }
+  const L = +$('lv').value, now = fresh() ? live.p : c[i].c, h = +$('hz').value;
+  const s = sizing(capital, risk, now, d.atr[i], L, dir, FFEE);
+  lastSize = s.size; lastDir = dir; renderFutures();
+  const move = dailyVol(c, 24);
   const coin = coins.find(x => x.s === sym);
-  const signal = !res.open && res.pending !== null;
-  $('sizing').innerHTML = `${signal ? '' : '<div class="muted">Şu an al sinyali yok; bu yalnızca örnek hesap.</div>'}
-    <div class="muted">${fresh() ? 'Anlık fiyata' : 'Son kapanışa'} göre: ${price(now)}</div>
+  const side = dir > 0 ? 'LONG' : 'SHORT';
+  $('sizing').innerHTML = `${outlook.action ? '' : `<p class="note"><b>Bot BEKLE diyor.</b> Aşağısı yalnızca ${side} örnek hesabı.</p>`}
+    <div class="muted">${side} · ${fresh() ? 'anlık fiyata' : 'son kapanışa'} göre: ${price(now)}</div>
     <table>
       <tr><td>Pozisyon büyüklüğü</td><td><b>${num(s.size)} USDT</b></td></tr>
       <tr><td>Ayıracağın teminat (margin)</td><td><b>${num(s.margin)} USDT</b></td></tr>
-      <tr><td>Stop-loss fiyatı (${pct(-s.stopPct)})</td><td><b>${price(s.stop)}</b></td></tr>
+      <tr><td>Stop-loss fiyatı (${pct(-dir * s.stopPct)})</td><td><b>${price(s.stop)}</b></td></tr>
+      ${outlook.action ? `<tr><td>Süre dolumu: bu saatte kapat</td><td><b>${until(c[i].ct + 1 + h * HOUR)}</b></td></tr>` : ''}
       <tr><td>Liquidation fiyatı (yaklaşık)</td><td><b>${s.liq === null ? '—' : price(s.liq)}</b></td></tr>
       <tr><td>Stop çalışırsa yaklaşık kayıp</td><td><b>${num(s.loss)} USDT</b></td></tr>
       <tr><td>Stop'un önce çalışacağı en yüksek kaldıraç</td><td><b>≈ ${s.maxL}x</b></td></tr>
       <tr><td>Bu coin'in tipik günlük oynaması</td><td><b>±%${num(move * 100, 1)}</b></td></tr>
     </table>
-    ${s.liq !== null && s.stop <= s.liq ? '<p class="note"><b class="no">Dikkat:</b> stop-loss çalışmadan liquidation olur. Kaldıracı düşür.</p>' : ''}
+    ${L > 1 && s.stopPct >= 1 / L - MMR ? '<p class="note"><b class="no">Dikkat:</b> stop-loss çalışmadan liquidation olur. Kaldıracı düşür.</p>' : ''}
     ${L > 1 ? `<p class="muted">${L}x'te fiyat yaklaşık %${num((1 / L - MMR) * 100, 1)} ters giderse teminatın tamamı gider. Hesap isolated margin içindir; borsaya göre değişir.</p>` : ''}
     ${L > 1 && 1 / L - MMR < 2 * move ? '<p class="note"><b class="no">Dikkat:</b> bu coin bir iki günde liquidation mesafesi kadar oynayabiliyor. Kaldıracı düşür.</p>' : ''}
     ${coin && coin.vol < 1e7 ? '<p class="note">Bu coin\'in hacmi düşük: gerçek işlemde slippage daha yüksek, sinyaller daha az güvenilir olur.</p>' : ''}`;
 }
 
+/* ---- direction ---- */
+const HOUR = 3600000;
+const clock = t => new Date(t).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+const until = t => (new Date(t).toDateString() === new Date().toDateString() ? '' : 'yarın ') + clock(t);
+const pct2 = v => (v > 0 ? '+' : v < 0 ? '−' : '') + '%' + num(Math.abs(v * 100), 2);
+const stale = c => Date.now() - c[c.length - 1].ct > HOUR + 5 * 60000;
+async function loadHourly(full) {
+  const id = ++hreq, s = sym;
+  try {
+    const old = !full && hourly && hourly.sym === s ? hourly.c : null;
+    let c = await klines(s, '1h', old ? 1 : 6);
+    if (id !== hreq || s !== sym) return;
+    if (old && c.length) { const next = old.filter(k => k.t < c[0].t).concat(c).slice(-6000); next.forming = c.forming; c = next; }
+    if (c.length < 200) throw Object.assign(new Error('kısa geçmiş'), { short: true });
+    hourly = { sym: s, c, d: indicators(c) };
+    renderOutlook();
+  } catch (e) {
+    if (id !== hreq) return;
+    if (hourly && hourly.sym === sym) { renderOutlook(); return; }
+    $('yCall').textContent = 'BEKLE'; $('yCall').style.color = 'var(--ink)';
+    $('yWhy').textContent = e.short ? 'Bu coin\'in geçmişi karar vermek için çok kısa.' : 'Veri alınamadı. Bağlantını kontrol edip sayfayı yenile.';
+  }
+}
+function renderOutlook() {
+  if (!hourly || hourly.sym !== sym) return;
+  const { c, d } = hourly, i = c.length - 1, h = +$('hz').value;
+  const r = outlook = decide(c, d, h);
+  const old = stale(c), act = old ? 0 : r.action;
+  const side = r.dir > 0 ? 'long' : 'short', way = r.dir > 0 ? 'yukarı' : 'aşağı';
+  $('yCall').textContent = act > 0 ? 'LONG ▲' : act < 0 ? 'SHORT ▼' : 'BEKLE';
+  $('yCall').style.color = act > 0 ? 'var(--good)' : act < 0 ? 'var(--bad)' : 'var(--ink)';
+  $('yWhy').textContent = old ? 'Veri eski: bağlantını kontrol et. Eski veriyle işlem açma.' : {
+    flat: 'Yön belli değil.',
+    few: `Geçmişte benzer örnek az (${r.all && r.all.n}); güvenilmez.`,
+    lost: `Yön ${way} görünüyor ama geçmişte bu durumda ${h} saatlik ${side} ortalamada para kaybettirdi.`,
+    weak: `Geçmişte ${side} işlemlerin yarıdan fazlası zararla bitti.`,
+    recent: `Eskiden işe yaramış ama son dönemde çalışmıyor.`,
+    ok: `Geçmişte bu durumda ${h} saatlik ${side} masraf sonrası artıda kalmış. Garanti değil.`,
+  }[r.why];
+  $('yTrend').innerHTML = r.dir ? `<span class="${r.dir > 0 ? 'yes' : 'no'}">${r.dir > 0 ? '▲ Yukarı' : '▼ Aşağı'}</span> · ${r.strong ? 'güçlü' : 'zayıf'} <span class="muted">(ek eksen desteği: ${r.score}/4)</span>` : 'belli değil';
+  const a = r.all, share = x => `100'de ${Math.round(x / a.n * 100)}`;
+  $('yHist').innerHTML = r.dir && a.n ? `<div class="muted">Geçmişte aynı durum ${a.n} kez görüldü (${day(c[WARMUP].t)} – ${day(c[i].t)}). ${h} saat sonra:</div>
+    <table>
+      <tr><td>Fiyat ${r.dir > 0 ? 'yükselmişti' : 'düşmüştü'}</td><td><b>${share(a.went)}</b></td></tr>
+      <tr><td>İşlem kârla bitmişti (masraf sonrası)</td><td><b>${share(a.won)}</b></td></tr>
+      <tr><td>Ortalama sonuç (1x, masraf sonrası)</td><td class="${a.avg > 0 ? 'yes' : 'no'}">${pct2(a.avg)}</td></tr>
+      ${r.recent.n ? `<tr><td>Son dönemde ortalama (${r.recent.n} örnek)</td><td class="${r.recent.avg > 0 ? 'yes' : 'no'}">${pct2(r.recent.avg)}</td></tr>` : ''}
+    </table>` : '';
+  $('yTime').textContent = `Karar ${clock(c[i].ct + 1)} itibarıyla; ${clock(c[i].ct + 1 + HOUR)}'da yenilenir.`;
+  track(act, h);
+  renderSizing();
+}
+
+/* ---- signal log ---- */
+let log = [];
+try { log = JSON.parse(localStorage.getItem('kab_log2')) || []; } catch (e) {}
+function track(act, h) {
+  const { c, d } = hourly, last = c[c.length - 1];
+  let changed = false;
+  for (const x of log) {
+    if (x.s !== sym || x.res !== undefined) continue;
+    const j = c.findIndex(k => k.t === x.t);
+    if (j > 0 && j + x.h - 1 < c.length) { x.res = trip(c, d, j - 1, x.h, x.dir).net; changed = true; }
+  }
+  const t = last.ct + 1;
+  if (act && !log.some(x => x.s === sym && x.h === h && x.dir === act && t < x.t + x.h * HOUR)) {
+    log = [{ s: sym, h, dir: act, t }, ...log].slice(0, 50); changed = true;
+  }
+  if (changed) { try { localStorage.setItem('kab_log2', JSON.stringify(log)); } catch (e) {} renderLog(); }
+}
 function renderChart() {
   if (!data) return;
   const { c, d, res } = data;
@@ -642,7 +789,7 @@ function renderFutures() {
   if (futures.rate === undefined) { $('fut').textContent = futures.none ? 'Bu coin için Binance futures verisi yok.' : 'Futures verisi alınamadı.'; return; }
   const { rate, next, oi, ls } = futures;
   let rows = `<tr><td>Funding rate<br><small>${rate >= 0 ? "long'lar öder" : "short'lar öder"}</small></td><td><b>%${num(rate * 100, 4)}</b><br><small>sonraki ${new Date(next).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</small></td></tr>`;
-  if (lastSize) rows += `<tr><td>Hesaplanan pozisyona etkisi<br><small>tek ödeme</small></td><td><b>${rate > 0 ? '−' : '+'}${num(Math.abs(rate) * lastSize)} USDT</b></td></tr>`;
+  if (lastSize) rows += `<tr><td>Hesaplanan pozisyona etkisi<br><small>tek ödeme</small></td><td><b>${rate * lastDir > 0 ? '−' : '+'}${num(Math.abs(rate) * lastSize)} USDT</b></td></tr>`;
   if (oi) { const a = +oi[0].sumOpenInterestValue, b = +oi[oi.length - 1].sumOpenInterestValue; rows += `<tr><td>Open interest<br><small>24 saatte ${pct(b / a - 1)}</small></td><td><b>${money(b)} USDT</b></td></tr>`; }
   if (ls) rows += `<tr><td>Hesapların yönü</td><td><b>%${num(ls.longAccount * 100, 0)} long · %${num(ls.shortAccount * 100, 0)} short</b></td></tr>`;
   $('fut').innerHTML = `<table>${rows}</table>`;
@@ -662,22 +809,9 @@ async function loadFrames() {
   if (s === sym) $('frames').innerHTML = '<tr><th>Süre</th><th>Yön</th><th>RSI</th></tr>' + rows.join('');
 }
 
-/* ---- signal log ---- */
-let log = [];
-try { log = JSON.parse(localStorage.getItem('kab_log')) || []; } catch (e) {}
-function record(state) {
-  if (state !== 'AL SİNYALİ' && state !== 'ÇIK') return;
-  const k = sym + '|' + $('tf').value, bar = data.c[data.c.length - 1].ct;
-  if (log.some(x => x.k === k && x.s === state && x.bar === bar)) return;
-  log = [{ k, s: state, bar, t: Date.now(), p: fresh() ? live.p : data.c[data.c.length - 1].c }, ...log].slice(0, 50);
-  try { localStorage.setItem('kab_log', JSON.stringify(log)); } catch (e) {}
-  renderLog();
-}
 function renderLog() {
-  $('log').innerHTML = log.length ? '<tr><th>Zaman</th><th>Coin</th><th>Durum</th><th>Fiyat</th></tr>' + log.slice(0, 12).map(x => {
-    const [s, tf] = x.k.split('|');
-    return `<tr><td>${when(x.t)}</td><td>${esc(base(s))} ${esc(tf)}</td><td>${esc(x.s)}</td><td>${price(x.p)}</td></tr>`;
-  }).join('') : '<tr><td class="muted">Henüz sinyal yok.</td></tr>';
+  $('log').innerHTML = log.length ? '<tr><th>Zaman</th><th>Coin</th><th>Yön</th><th>Sonuç</th></tr>' + log.slice(0, 12).map(x =>
+    `<tr><td>${when(x.t)}</td><td>${esc(base(x.s))} · ${x.h} sa</td><td class="${x.dir > 0 ? 'yes' : 'no'}">${x.dir > 0 ? 'LONG' : 'SHORT'}</td><td>${x.res === undefined ? 'bekliyor' : pct2(x.res)}</td></tr>`).join('') : '<tr><td class="muted">Henüz LONG ya da SHORT çıkmadı.</td></tr>';
 }
 
 /* ---- scanner ---- */
@@ -685,40 +819,42 @@ const STABLE = new Set(['USDC', 'FDUSD', 'TUSD', 'USDP', 'DAI', 'EUR', 'EURI', '
 async function scan() {
   const btn = $('scanBtn'); btn.disabled = true; $('scanList').replaceChildren(); $('scanInfo').textContent = 'Hazırlanıyor…';
   if (!coins.length) await loadCoins();
-  const queue = coins.filter(x => !STABLE.has(base(x.s))).slice(0, 50), total = queue.length, tf = $('tf').value, use = [...active], out = [];
+  const queue = coins.filter(x => !STABLE.has(base(x.s))).slice(0, 50).map((x, rank) => ({ ...x, rank })), total = queue.length, out = [];
   let done = 0, failed = 0;
   await Promise.all(Array.from({ length: 5 }, async () => {
     while (queue.length) {
       const x = queue.shift();
       try {
-        const c = (await api(`/api/v3/klines?symbol=${encodeURIComponent(x.s)}&interval=${tf}&limit=500`)).map(toCandle).filter(k => k.ct < Date.now());
+        const c = (await api(`/api/v3/klines?symbol=${encodeURIComponent(x.s)}&interval=1h&limit=500`)).map(toCandle).filter(k => k.ct < Date.now());
         if (c.length >= 100) {
-          const d = indicators(c), res = run(c, d, use), i = c.length - 1, ok = checks(i, c, d, use);
-          out.push({ s: x.s, price: c[i].c, score: ok.filter(Boolean).length, of: ok.length, state: res.open ? (res.open.exitNext ? 'ÇIK' : 'POZİSYONDA') : res.pending !== null ? 'AL' : 'BEKLE' });
+          const d = indicators(c), i = c.length - 1, dir = trend(i, c, d);
+          if (dir) out.push({ s: x.s, rank: x.rank, price: c[i].c, dir, score: support(i, d, dir) });
         }
       } catch (e) { failed++; }
       $('scanInfo').textContent = `${++done}/${total} tarandı…`;
     }
   }));
   btn.disabled = false; btn.textContent = 'Yeniden tara';
-  const buy = out.filter(o => o.state === 'AL'), near = out.filter(o => o.state === 'BEKLE').sort((a, b) => b.score - a.score).slice(0, 10);
-  $('scanInfo').textContent = total ? `${tf === '1d' ? 'Günlük' : tf === '4h' ? '4 saatlik' : '1 saatlik'} · ${buy.length} coin'de yeni AL sinyali${failed ? ` · ${failed} coin alınamadı` : ''}` : 'Coin listesi alınamadı.';
+  const list = dir => out.filter(o => o.dir === dir).sort((a, b) => b.score - a.score || a.rank - b.rank);
+  const up = list(1), down = list(-1);
+  $('scanInfo').textContent = total ? `${up.length} coin yukarı, ${down.length} coin aşağı eğilimde${failed ? ` · ${failed} coin alınamadı` : ''}` : 'Coin listesi alınamadı.';
   const item = o => {
     const b = document.createElement('button'), left = document.createElement('span'), right = document.createElement('span');
-    b.type = 'button'; left.textContent = base(o.s); right.textContent = `${price(o.price)} · ${o.score}/${o.of}`;
-    if (o.state === 'AL') right.className = 'yes';
-    b.append(left, right); b.onclick = () => { pick(o.s); showTab('sinyal'); window.scrollTo(0, 0); };
+    b.type = 'button'; left.textContent = base(o.s); right.textContent = `${price(o.price)} · ${o.score}/4`;
+    right.className = o.dir > 0 ? 'yes' : 'no';
+    b.append(left, right); b.onclick = () => { pick(o.s); showTab('yon'); window.scrollTo(0, 0); };
     return b;
   };
   const head = t => { const h = document.createElement('h2'); h.textContent = t; return h; };
-  $('scanList').replaceChildren(...(buy.length ? [head('Yeni AL sinyali'), ...buy.map(item)] : []), ...(near.length ? [head("AL'a en yakın (henüz sinyal yok)"), ...near.map(item)] : []));
+  $('scanList').replaceChildren(...(down.length ? [head('▼ Eğilim aşağı (short adayı)'), ...down.slice(0, 10).map(item)] : []), ...(up.length ? [head('▲ Eğilim yukarı (long adayı)'), ...up.slice(0, 10).map(item)] : []));
 }
 
 /* ---- tabs ---- */
 function showTab(name) {
   for (const el of document.querySelectorAll('section[data-tab]')) el.hidden = el.dataset.tab !== name;
   for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-selected', b.dataset.go === name);
-  try { localStorage.setItem('kab_tab', name); } catch (e) {}
+  $('tf').hidden = name === 'yon' || name === 'tarama';
+  try { localStorage.setItem('kab_tab2', name); } catch (e) {}
   if (name === 'grafik') { renderChart(); loadFrames(); }
 }
 
@@ -750,14 +886,14 @@ function renderTables() {
     T.slice(-8).reverse().map(t => { const r = t.exit / t.entry - 1 - (FEE + SLIP) * (1 + t.exit / t.entry); return `<tr><td>${day(c[t.ei].t)}<br>${price(t.entry)}</td><td>${day(c[t.xi].t)}<br>${price(t.exit)}</td><td>${t.why === 'stop' ? 'stop-loss' : 'yön döndü'}</td><td class="${r > 0 ? 'yes' : 'no'}">${pct(r)}</td></tr>`; }).join('');
 }
 
-try { for (const k of ['capital', 'risk', 'lv', 'tf']) { const v = localStorage.getItem('kab_' + k); if (v) $(k).value = v; } } catch (e) {}
+try { for (const k of ['capital', 'risk', 'lv', 'tf', 'hz']) { const v = localStorage.getItem('kab_' + k); if (v) $(k).value = v; } } catch (e) {}
 const save = k => { try { localStorage.setItem('kab_' + k, $(k).value); } catch (e) {} };
 for (const k of ['capital', 'risk']) $(k).oninput = () => { save(k); renderSizing(); };
 $('lv').onchange = () => { save('lv'); renderSizing(); };
 $('tf').onchange = () => { save('tf'); load(true); };
+$('hz').onchange = () => { save('hz'); renderOutlook(); };
 setInterval(() => { if (Date.now() - seen > 60000) { seen = Date.now(); live = null; if (ws) ws.close(); } paintLive(); }, 5000);
 connect();
-const base = x => x.slice(0, -4);
 async function loadCoins() {
   for (const host of HOSTS) {
     try {
@@ -790,6 +926,7 @@ function pick(s) {
   sym = s; try { localStorage.setItem('kab_sym', s); } catch (e) {}
   $('coinBtn').textContent = base(s) + '/USDT ▾'; showPicker(false); load(true); connect();
   futures = null; lastSize = null; renderFutures(); loadFutures();
+  hourly = null; outlook = null; $('yCall').textContent = '…'; $('yWhy').textContent = 'Geçmiş veriler yükleniyor…'; $('yTrend').textContent = '—'; for (const k of ['yHist', 'yTime', 'sizing']) $(k).innerHTML = ''; paintLive(); loadHourly(true);
   if (!$('frames').closest('section').hidden) loadFrames();
 }
 $('coinBtn').onclick = () => {
@@ -811,13 +948,15 @@ $('filters').onchange = () => {
 setInterval(renderFlow, 1000);
 $('scanBtn').onclick = scan;
 for (const b of document.querySelectorAll('nav button')) b.onclick = () => showTab(b.dataset.go);
-let startTab = 'sinyal';
-try { startTab = localStorage.getItem('kab_tab') || startTab; } catch (e) {}
+let startTab = 'yon';
+try { startTab = localStorage.getItem('kab_tab2') || startTab; } catch (e) {}
 showTab(startTab); renderLog(); loadFutures();
 setInterval(loadFutures, 60000);
 window.addEventListener('resize', renderChart);
 load(true);
 setInterval(() => load(false), 60000);
+loadHourly(true);
+setInterval(() => loadHourly(false), 60000);
 </script>
 </body>
 </html>
