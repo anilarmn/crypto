@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kripto Analiz Botu</title>
 <style>
-:root{color-scheme:light;--bg:#f5f5f4;--card:#ffffff;--ink:#191919;--ink2:#666666;--line:#e4e4e2;--s1:#257de0;--s2:#f47230;--good:#008a17;--bad:#c92a2a}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101010;--card:#191919;--ink:#efefef;--ink2:#9c9c9c;--line:#2e2e2e;--s1:#338ced;--s2:#e76624;--good:#2fbf4a;--bad:#ff6b6b}}
+:root{color-scheme:light;--bg:#f5f5f4;--card:#ffffff;--ink:#191919;--ink2:#666666;--line:#e4e4e2;--s1:#257de0;--s2:#f47230;--s3:#6a4ce2;--good:#008a17;--bad:#c92a2a}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101010;--card:#191919;--ink:#efefef;--ink2:#9c9c9c;--line:#2e2e2e;--s1:#338ced;--s2:#e76624;--s3:#9887ef;--good:#2fbf4a;--bad:#ff6b6b}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 main{max-width:640px;margin:0 auto;padding:16px 12px 40px}
@@ -40,6 +40,20 @@ dt{font-weight:600;margin-top:8px}
 dd{margin:0;color:var(--ink2)}
 #lev td{white-space:nowrap}
 #error{display:none;border-color:var(--bad)}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:6px;padding:4px 0 12px}
+nav button{flex:1;padding:8px 2px;font-size:14px}
+nav button[aria-selected="true"]{background:var(--ink);color:var(--card);font-weight:700}
+small{color:var(--ink2);font-size:12px}
+#scanList button{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;text-align:left}
+#scanList h2{margin-top:14px}
+#filters label{display:flex;gap:10px;margin-top:10px;color:var(--ink);font-size:14px}
+#filters input{width:20px;height:20px;flex:none;margin:0}
+#filters small{display:block;color:var(--ink2)}
+.flow{margin-bottom:12px;color:var(--ink)}
+.flowhead{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.bar{display:flex;gap:2px;height:10px;margin:4px 0}
+.bar i{border-radius:3px;background:var(--good)}
+.bar i+i{background:var(--bad)}
 #coinBtn{flex:1;text-align:left;font-weight:700}
 #q{width:100%}
 #list{max-height:50vh;overflow:auto;margin-top:6px}
@@ -63,18 +77,37 @@ dd{margin:0;color:var(--ink2)}
   <div id="list"></div>
 </div>
 <div class="card" id="error"></div>
+<nav role="tablist">
+  <button type="button" role="tab" data-go="sinyal">Sinyal</button>
+  <button type="button" role="tab" data-go="grafik">Grafik</button>
+  <button type="button" role="tab" data-go="test">Test</button>
+  <button type="button" role="tab" data-go="tarama">Tarama</button>
+</nav>
 
-<section class="card">
+<section class="card" data-tab="sinyal">
   <h2>Şu anki durum</h2>
   <div id="livePrice">—</div>
   <div class="muted" id="liveInfo">Canlı fiyat bağlantısı bekleniyor…</div>
   <div id="state">Yükleniyor…</div>
   <div id="stateText"></div>
+  <div class="muted" id="score"></div>
   <ul class="checks" id="checks"></ul>
   <div class="muted" id="updated"></div>
 </section>
 
-<section class="card">
+<section class="card" data-tab="sinyal">
+  <h2>Anlık para hareketi</h2>
+  <div id="flow" class="muted">Veri bekleniyor…</div>
+  <p class="muted">Canlı bilgi: al sinyaline ve geçmiş testine girmez. Emir defterindeki büyük emirler her an geri çekilebilir.</p>
+</section>
+
+<section class="card" data-tab="test">
+  <h2>Sinyal hangi eksenlere baksın?</h2>
+  <div class="muted">Temel 3 koşul hep açık: yön, fiyat ve RSI.</div>
+  <div id="filters"></div>
+</section>
+
+<section class="card" data-tab="sinyal">
   <h2>Alırsan ne kadar almalısın?</h2>
   <div class="row">
     <label>Paran (USDT)<input id="capital" type="number" inputmode="decimal" min="0" value="1000"></label>
@@ -87,35 +120,70 @@ dd{margin:0;color:var(--ink2)}
   <p class="muted">Stop-loss'u borsada emir olarak sen girmelisin. Kural yalnızca yükselişe (long) oynar. Funding fee dahil değil. Listedeki her coin'de kaldıraçlı işlem yoktur; küçük coin'lerde borsa limiti daha düşük, liquidation daha erken olabilir.</p>
 </section>
 
-<section class="card">
+<section class="card" data-tab="grafik">
   <h2>Grafik</h2>
   <div class="legend">
-    <span><i class="key" style="background:var(--ink)"></i>Fiyat</span>
     <span><i class="key" style="background:var(--s1)"></i>EMA 20</span>
     <span><i class="key" style="background:var(--s2)"></i>EMA 50</span>
+    <span><i class="key" style="background:var(--s3)"></i>VWAP (50 mum)</span>
+    <span><i class="key" style="background:var(--ink2)"></i>Bollinger</span>
     <span><b class="yes">▲</b> al</span>
     <span><b class="no">▼</b> çık</span>
   </div>
   <div id="chart"><div id="svg"></div><div id="tip"></div></div>
 </section>
 
-<section class="card">
+<section class="card" data-tab="test">
   <h2>Bu kural geçmişte ne yapardı?</h2>
   <div class="muted" id="range"></div>
   <table id="bt"></table>
   <p class="note" id="verdict"></p>
+  <h2 style="margin-top:14px">Hangi eksen işe yarıyor?</h2>
+  <table id="abl"></table>
+  <p class="muted">Geçmişte en iyi görüneni seçmek yanıltabilir. "Son %30" sütununda da iyi olmasına bak.</p>
 </section>
 
-<section class="card">
+<section class="card" data-tab="test">
+  <h2>Bu sonuç şans mı?</h2>
+  <div id="luck"></div>
+</section>
+
+<section class="card" data-tab="test">
   <h2>Kaldıraç olsaydı? <span class="muted">(sadece sanal)</span></h2>
   <div class="muted">Aynı işlemler, her seferinde paranın tamamıyla. Başlangıç: 1.000 USDT.</div>
   <table id="lev"></table>
   <p class="muted">Funding fee hesaba katılmadı. Büyük görünen rakamlara güvenme: kaldıraçlı sonuç başka bir dönemde tersine dönebilir.</p>
 </section>
 
-<section class="card">
+<section class="card" data-tab="test">
   <h2>Son 8 işlem</h2>
   <table id="trades"></table>
+</section>
+
+<section class="card" data-tab="sinyal">
+  <h2>Futures verisi <span class="muted">(kaldıraç için)</span></h2>
+  <div id="fut" class="muted">Yükleniyor…</div>
+  <p class="muted">Bilgi amaçlı; al sinyaline girmez.</p>
+</section>
+
+<section class="card" data-tab="sinyal">
+  <h2>Sinyal günlüğü</h2>
+  <table id="log"></table>
+  <p class="muted">Yalnızca sayfa açıkken görülen AL ve ÇIK sinyalleri yazılır. Paper trading için kullan.</p>
+</section>
+
+<section class="card" data-tab="grafik">
+  <h2>Zaman dilimleri</h2>
+  <table id="frames"></table>
+  <p class="muted">Üçünde de yön aynıysa tablo daha nettir.</p>
+</section>
+
+<section class="card" data-tab="tarama">
+  <h2>Coin tarama</h2>
+  <div class="muted">En çok işlem gören 50 coin, seçili zaman dilimi ve filtrelerle taranır.</div>
+  <div class="row" style="margin:10px 0"><button type="button" id="scanBtn" style="flex:1;font-weight:700">Taramayı başlat</button></div>
+  <div class="muted" id="scanInfo"></div>
+  <div id="scanList"></div>
 </section>
 
 <section class="card">
@@ -123,8 +191,13 @@ dd{margin:0;color:var(--ink2)}
     <summary>Terimler ve kural</summary>
     <p><b>Al:</b> EMA 20, EMA 50'nin üstünde; fiyat EMA 20'nin üstünde; RSI 50 ile 70 arasında.<br>
     <b>Çık:</b> fiyat stop-loss'a değerse ya da EMA 20, EMA 50'nin altına inerse.<br>
+    Açtığın eksen filtrelerinin de hepsi sağlanmalı.<br>
     Yalnızca kapanmış mumlara bakılır; işlem bir sonraki mumun açılışında yapılmış sayılır.</p>
     <dl>
+      <dt>Bollinger</dt><dd>Fiyatın son 20 mumdaki olağan oynama bandı.</dd>
+      <dt>VWAP</dt><dd>İşlem hacmine göre ağırlıklı ortalama fiyat.</dd>
+      <dt>Funding rate</dt><dd>Futures'ta long ve short tarafın birbirine düzenli ödediği ücret.</dd>
+      <dt>Open interest</dt><dd>Henüz kapanmamış futures pozisyonlarının toplamı.</dd>
       <dt>Mum</dt><dd>Seçtiğin süredeki açılış, en yüksek, en düşük ve kapanış fiyatı.</dd>
       <dt>EMA</dt><dd>Son fiyatlara daha çok ağırlık veren ortalama. Yönü gösterir.</dd>
       <dt>RSI</dt><dd>0–100 arası hız göstergesi. 70 üstü "çok hızlı yükselmiş" sayılır.</dd>
@@ -180,14 +253,37 @@ function atr(c, n = 14) {
   return out;
 }
 function indicators(c) {
-  const cl = c.map(x => x.c);
-  return { e20: ema(cl, 20), e50: ema(cl, 50), rsi: rsi(cl), atr: atr(c) };
+  const cl = c.map(x => x.c), a = atr(c);
+  const rvol = c.map((x, i) => {
+    if (i < 20) return null;
+    let sum = 0; for (let j = i - 20; j < i; j++) sum += c[j].v;
+    return sum > 0 ? x.v / (sum / 20) : 0;
+  });
+  const flow = c.map((x, i) => {
+    if (i < 4) return null;
+    let v = 0, b = 0; for (let j = i - 4; j <= i; j++) { v += c[j].v; b += c[j].tb; }
+    return v > 0 ? b / v : 0.5;
+  });
+  const atrp = c.map((x, i) => a[i] === null ? null : a[i] / x.c);
+  const volr = atrp.map((x, i) => {
+    if (x === null) return null;
+    let sum = 0, n = 0; for (let j = Math.max(0, i - 99); j <= i; j++) if (atrp[j] !== null) { sum += atrp[j]; n++; }
+    return sum > 0 ? x / (sum / n) : 1;
+  });
+  const power = c.map((x, i) => i < 10 || !a[i] ? null : (x.c - c[i - 10].c) / a[i]);
+  return { e20: ema(cl, 20), e50: ema(cl, 50), rsi: rsi(cl), atr: a, rvol, flow, volr, power };
 }
-function checks(i, c, d) {
-  return [d.e20[i] > d.e50[i], c[i].c > d.e20[i], d.rsi[i] > 50 && d.rsi[i] < 70];
+const FILTERS = {
+  vol: { name: 'Hacim', help: 'Son mumda işlem miktarı, önceki 20 mumun ortalamasından büyük.', test: (i, d) => d.rvol[i] > 1, now: (i, d) => `${d.rvol[i].toFixed(2)} kat` },
+  flow: { name: 'Para akışı', help: 'Son 5 mumda piyasadan alanların payı %50\'den fazla.', test: (i, d) => d.flow[i] > 0.5, now: (i, d) => `alıcı %${(d.flow[i] * 100).toFixed(1)}` },
+  calm: { name: 'Oynaklık', help: 'Oynaklık (ATR) son 100 mum ortalamasının 1,5 katını aşmıyor.', test: (i, d) => d.volr[i] <= 1.5, now: (i, d) => `${d.volr[i].toFixed(2)} kat` },
+  power: { name: 'Hareket gücü', help: 'Son 10 mumdaki yükseliş, bir mumun tipik oynamasından büyük.', test: (i, d) => d.power[i] > 1, now: (i, d) => `${d.power[i].toFixed(2)} ATR` },
+};
+function checks(i, c, d, use = []) {
+  return [d.e20[i] > d.e50[i], c[i].c > d.e20[i], d.rsi[i] > 50 && d.rsi[i] < 70, ...use.map(k => FILTERS[k].test(i, d))];
 }
 /* Signals use a closed candle; fills happen at the next candle's open. */
-function run(c, d) {
+function run(c, d, use = []) {
   const trades = [];
   let pos = null, pending = null;
   const close = (i, price, why) => {
@@ -208,7 +304,7 @@ function run(c, d) {
         if (d.e20[i] < d.e50[i]) pos.exitNext = true;
       }
     }
-    if (!pos && checks(i, c, d).every(Boolean)) pending = i;
+    if (!pos && checks(i, c, d, use).every(Boolean)) pending = i;
   }
   return { trades, open: pos, pending };
 }
@@ -238,6 +334,41 @@ function hold(c, from, to) {
   }
   return { eq: v * (1 - FEE - SLIP), dd };
 }
+function bollinger(v, n = 20, k = 2) {
+  return v.map((x, i) => {
+    if (i < n - 1) return null;
+    const w = v.slice(i - n + 1, i + 1), m = w.reduce((a, b) => a + b, 0) / n;
+    const sd = Math.sqrt(w.reduce((a, b) => a + (b - m) ** 2, 0) / n);
+    return [m - k * sd, m + k * sd];
+  });
+}
+function vwap(c, n = 50) {
+  return c.map((x, i) => {
+    let pv = 0, v = 0;
+    for (let j = Math.max(0, i - n + 1); j <= i; j++) { pv += (c[j].h + c[j].l + c[j].c) / 3 * c[j].v; v += c[j].v; }
+    return v > 0 ? pv / v : x.c;
+  });
+}
+function dailyVol(c, perDay) {
+  const r = c.slice(-101).map((x, i, a) => i ? x.c / a[i - 1].c - 1 : null).slice(1);
+  const m = r.reduce((a, b) => a + b, 0) / r.length;
+  return Math.sqrt(r.reduce((a, b) => a + (b - m) ** 2, 0) / r.length * perDay);
+}
+const tradeReturn = t => t.exit / t.entry - 1 - (FEE + SLIP) * (1 + t.exit / t.entry);
+/* Resample the trades with replacement to see how much of the result could be luck. */
+function bootstrap(returns, runs = 2000) {
+  let seed = 7;
+  const rnd = () => (seed = seed * 48271 % 2147483647) / 2147483647;
+  const out = [];
+  for (let k = 0; k < runs; k++) {
+    let eq = 1;
+    for (let i = 0; i < returns.length; i++) eq *= 1 + returns[Math.floor(rnd() * returns.length)];
+    out.push(eq - 1);
+  }
+  out.sort((a, b) => a - b);
+  const q = p => out[Math.floor(p * (runs - 1))];
+  return { out, pProfit: out.filter(x => x > 0).length / runs, p5: q(0.05), p50: q(0.5), p95: q(0.95) };
+}
 function sizing(capital, riskPct, price, atrNow, L = 1) {
   const stop = price - 2 * atrNow;
   const lossRate = (price - stop) / price + 2 * (FEE + SLIP);
@@ -255,9 +386,20 @@ const price = v => v >= 1 ? num(v, v >= 1000 ? 0 : v >= 10 ? 2 : 4) : v.toLocale
 const pct = v => (v > 0 ? '+' : v < 0 ? '−' : '') + '%' + num(Math.abs(v * 100), 1);
 const when = t => new Date(t).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
 const day = t => new Date(t).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: '2-digit' });
+let active = Object.keys(FILTERS), book = null, flow = new Map(), flowStart = 0;
 let sym = 'BTCUSDT', coins = [], data = null, request = 0, live = null, ws = null, retry = null, seen = 0;
 const fresh = () => live !== null && Date.now() - live.at < 60000;
 
+const toCandle = k => ({ t: k[0], ct: k[6], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5], tb: +k[9] });
+const esc = x => String(x).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+async function api(path) {
+  let lastError;
+  for (const host of HOSTS) {
+    try { const r = await fetch(host + path); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
+    catch (e) { lastError = e; }
+  }
+  throw lastError;
+}
 async function klines(sym, tf) {
   let lastError;
   for (const host of HOSTS) {
@@ -271,7 +413,7 @@ async function klines(sym, tf) {
         all = rows.concat(all); end = rows[0][0] - 1;
         if (rows.length < 1000) break;
       }
-      const rows = all.map(k => ({ t: k[0], ct: k[6], o: +k[1], h: +k[2], l: +k[3], c: +k[4] }));
+      const rows = all.map(toCandle);
       const closed = rows.filter(k => k.ct < Date.now());
       closed.forming = rows.find(k => k.ct >= Date.now()) || null;
       return closed;
@@ -282,13 +424,13 @@ async function klines(sym, tf) {
 
 async function load(clear) {
   const id = ++request;
-  if (clear) { data = null; $('state').textContent = 'Yükleniyor…'; $('stateText').textContent = ''; $('checks').innerHTML = ''; for (const k of ['sizing', 'svg', 'range', 'bt', 'verdict', 'lev', 'trades', 'updated']) $(k).innerHTML = ''; }
+  if (clear) { data = null; $('state').textContent = 'Yükleniyor…'; $('stateText').textContent = ''; $('checks').innerHTML = ''; for (const k of ['sizing', 'svg', 'range', 'bt', 'verdict', 'lev', 'trades', 'updated', 'abl', 'score', 'luck', 'frames']) $(k).innerHTML = ''; }
   try {
     const c = await klines(sym, $('tf').value);
     if (id !== request) return;
     if (c.length < 100) throw Object.assign(new Error('kısa geçmiş'), { short: c.length });
     const d = indicators(c);
-    data = { c, d, res: run(c, d) };
+    data = { c, d, res: run(c, d, active) };
     $('error').style.display = 'none';
     render();
   } catch (e) {
@@ -308,9 +450,10 @@ function renderState() {
   if (pos && !pos.exitNext && low <= pos.stop) { state = 'ÇIK'; color = 'var(--bad)'; text = `Fiyat stop-loss'a (${price(pos.stop)}) değdi.`; }
   else if (pos && pos.exitNext) { state = 'ÇIK'; color = 'var(--bad)'; text = 'Yön aşağı döndü. Kurala göre açık pozisyon kapatılır.'; }
   else if (pos) { state = 'POZİSYONDA'; text = `Kural ${when(c[pos.ei].t)} tarihinde ${price(pos.entry)} fiyatından aldı; stop-loss ${price(pos.stop)}. Bu yeni bir al sinyali değil.`; }
-  else if (res.pending !== null) { state = 'AL SİNYALİ'; color = 'var(--good)'; text = 'Üç koşul da son kapanan mumda sağlandı.'; }
+  else if (res.pending !== null) { state = 'AL SİNYALİ'; color = 'var(--good)'; text = 'Tüm koşullar son kapanan mumda sağlandı.'; }
   else { state = 'BEKLE'; text = 'Şu an kurala göre alım yok.'; }
   $('state').textContent = state; $('state').style.color = color; $('stateText').textContent = text;
+  record(state);
 }
 
 function paintLive() {
@@ -322,20 +465,56 @@ function paintLive() {
 function connect() {
   clearTimeout(retry);
   if (ws) { const old = ws; ws = null; old.close(); }
-  live = null; seen = Date.now(); paintLive();
-  const sock = ws = new WebSocket(`wss://data-stream.binance.vision/ws/${encodeURIComponent(sym.toLowerCase())}@miniTicker`);
-  sock.onmessage = e => { if (sock !== ws) return; const m = JSON.parse(e.data); seen = Date.now(); live = { p: +m.c, open: +m.o, at: seen }; paintLive(); };
+  live = null; book = null; flow = new Map(); flowStart = Date.now(); seen = Date.now(); paintLive(); renderFlow();
+  const x = encodeURIComponent(sym.toLowerCase());
+  const sock = ws = new WebSocket(`wss://data-stream.binance.vision/stream?streams=${x}@miniTicker/${x}@aggTrade/${x}@depth20@1000ms`);
+  sock.onmessage = e => {
+    if (sock !== ws) return;
+    const { stream, data: m } = JSON.parse(e.data);
+    seen = Date.now();
+    if (stream.endsWith('@miniTicker')) { live = { p: +m.c, open: +m.o, at: seen }; paintLive(); }
+    else if (stream.endsWith('@aggTrade')) {
+      const sec = Math.floor(seen / 1000), b = flow.get(sec) || [0, 0];
+      b[m.m ? 1 : 0] += +m.p * +m.q; /* m: buyer was resting, so the seller hit the market */
+      flow.set(sec, b);
+    } else book = m;
+  };
   sock.onclose = () => { if (sock === ws) retry = setTimeout(connect, 3000); };
+}
+
+const money = v => v.toLocaleString('tr-TR', { notation: 'compact', maximumFractionDigits: 1 });
+function flowBar(title, a, b, left, right, extra) {
+  const total = a + b;
+  if (!total) return `<div class="flow muted">${title}: veri bekleniyor…</div>`;
+  const p = a / total * 100;
+  return `<div class="flow"><div class="flowhead"><b>${title}</b><span class="muted">${extra}</span></div>
+    <div class="bar"><i style="width:${p}%"></i><i style="width:${100 - p}%"></i></div>
+    <div class="flowhead"><span class="yes">${left} %${num(p, 0)} · ${money(a)}</span><span class="no">${right} %${num(100 - p, 0)} · ${money(b)}</span></div></div>`;
+}
+function renderFlow() {
+  const now = Math.floor(Date.now() / 1000), age = now - Math.floor(flowStart / 1000);
+  for (const sec of flow.keys()) if (sec <= now - 300) flow.delete(sec);
+  if (Date.now() - seen > 15000) { $('flow').textContent = 'Canlı akış bekleniyor…'; return; }
+  const window_ = (title, secs) => {
+    let buy = 0, sell = 0;
+    for (const [sec, v] of flow) if (sec > now - secs) { buy += v[0]; sell += v[1]; }
+    return flowBar(title, buy, sell, 'Alış', 'Satış', age < secs ? `birikiyor: ${age} sn` : '');
+  };
+  const side = rows => rows.reduce((t, [pr, q]) => t + pr * q, 0);
+  $('flow').innerHTML = window_('Son 1 dakika', 60) + window_('Son 5 dakika', 300)
+    + (book ? flowBar('Bekleyen emirler', side(book.bids), side(book.asks), 'Alım', 'Satım', 'en yakın 20 kademe') : '');
 }
 
 function render() {
   const { c, d } = data, i = c.length - 1, last = c[i];
   renderState();
-  const ok = checks(i, c, d);
-  const labels = ['Yön yukarı (EMA 20 > EMA 50)', 'Fiyat EMA 20 üstünde', `RSI 50–70 arasında (şimdi ${num(d.rsi[i], 1)})`];
+  const ok = checks(i, c, d, active);
+  const labels = ['Yön yukarı (EMA 20 > EMA 50)', 'Fiyat EMA 20 üstünde', `RSI 50–70 arasında (şimdi ${num(d.rsi[i], 1)})`,
+    ...active.map(k => `${FILTERS[k].name} (şimdi ${FILTERS[k].now(i, d).replace('.', ',')})`)];
+  $('score').textContent = `${ok.filter(Boolean).length} / ${ok.length} koşul sağlanıyor`;
   $('checks').innerHTML = ok.map((o, k) => `<li><span class="${o ? 'yes' : 'no'}">${o ? '✓' : '✗'}</span><span>${labels[k]}</span></li>`).join('');
   $('updated').textContent = `Son kapanan mum: ${when(last.ct + 1)} · kapanış ${price(last.c)} USDT`;
-  renderSizing(); renderChart(); renderTables();
+  renderSizing(); renderChart(); renderTables(); renderLuck(data.res.trades);
 }
 
 function renderSizing() {
@@ -345,6 +524,8 @@ function renderSizing() {
   if (!(capital > 0) || !(risk > 0 && risk <= 100)) { $('sizing').textContent = 'Pozitif bir tutar ve 0–100 arası bir yüzde gir.'; return; }
   const L = +$('lv').value, now = fresh() ? live.p : c[i].c;
   const s = sizing(capital, risk, now, d.atr[i], L);
+  lastSize = s.size; renderFutures();
+  const move = dailyVol(c, { '1h': 24, '4h': 6, '1d': 1 }[$('tf').value]);
   const coin = coins.find(x => x.s === sym);
   const signal = !res.open && res.pending !== null;
   $('sizing').innerHTML = `${signal ? '' : '<div class="muted">Şu an al sinyali yok; bu yalnızca örnek hesap.</div>'}
@@ -356,44 +537,189 @@ function renderSizing() {
       <tr><td>Liquidation fiyatı (yaklaşık)</td><td><b>${s.liq === null ? '—' : price(s.liq)}</b></td></tr>
       <tr><td>Stop çalışırsa yaklaşık kayıp</td><td><b>${num(s.loss)} USDT</b></td></tr>
       <tr><td>Stop'un önce çalışacağı en yüksek kaldıraç</td><td><b>≈ ${s.maxL}x</b></td></tr>
+      <tr><td>Bu coin'in tipik günlük oynaması</td><td><b>±%${num(move * 100, 1)}</b></td></tr>
     </table>
     ${s.liq !== null && s.stop <= s.liq ? '<p class="note"><b class="no">Dikkat:</b> stop-loss çalışmadan liquidation olur. Kaldıracı düşür.</p>' : ''}
     ${L > 1 ? `<p class="muted">${L}x'te fiyat yaklaşık %${num((1 / L - MMR) * 100, 1)} ters giderse teminatın tamamı gider. Hesap isolated margin içindir; borsaya göre değişir.</p>` : ''}
+    ${L > 1 && 1 / L - MMR < 2 * move ? '<p class="note"><b class="no">Dikkat:</b> bu coin bir iki günde liquidation mesafesi kadar oynayabiliyor. Kaldıracı düşür.</p>' : ''}
     ${coin && coin.vol < 1e7 ? '<p class="note">Bu coin\'in hacmi düşük: gerçek işlemde slippage daha yüksek, sinyaller daha az güvenilir olur.</p>' : ''}`;
 }
 
 function renderChart() {
   if (!data) return;
   const { c, d, res } = data;
-  const W = $('chart').clientWidth || 320, H = 220, L = 4, T = 8, B = 20;
-  const from = Math.max(0, c.length - 120), n = c.length - from;
-  const vals = [];
-  for (let i = from; i < c.length; i++) vals.push(c[i].c, d.e20[i], d.e50[i]);
-  let lo = Math.min(...vals), hi = Math.max(...vals);
-  const pad = (hi - lo) * 0.08 || hi * 0.01; lo -= pad; hi += pad;
-  const R = Math.max(54, price(hi).length * 6.5 + 12);
-  const x = i => L + (i - from) / (n - 1) * (W - L - R);
-  const y = v => T + (hi - v) / (hi - lo) * (H - T - B);
-  const path = f => { let s = ''; for (let i = from; i < c.length; i++) s += (s ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(f(i)).toFixed(1); return s; };
-  let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Fiyat, EMA 20 ve EMA 50 grafiği">`;
-  for (let k = 0; k < 4; k++) { const v = lo + (hi - lo) * (k + 0.5) / 4; s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${W - R + 6}" y="${y(v) + 4}" font-size="11" fill="var(--ink2)">${price(v)}</text>`; }
-  s += [[i => d.e50[i], '--s2'], [i => d.e20[i], '--s1'], [i => c[i].c, '--ink']].map(([f, col]) => `<path d="${path(f)}" fill="none" stroke="var(${col})" stroke-width="2" stroke-linejoin="round"/>`).join('');
-  const mark = (i, up) => { if (i < from) return; const px = x(i), py = y(c[i].c) + (up ? 12 : -12); s += `<path d="M${px} ${py + (up ? -6 : 6)}l5 ${up ? 9 : -9}h-10z" fill="var(${up ? '--good' : '--bad'})" stroke="var(--card)" stroke-width="1.5"/>`; };
+  const W = $('chart').clientWidth || 320, H = 396, L = 4, T = 8;
+  const from = Math.max(0, c.length - 80), n = c.length - from;
+  const bb = bollinger(c.map(x => x.c)), vw = vwap(c);
+  let lo = Infinity, hi = -Infinity, vmax = 0;
+  for (let i = from; i < c.length; i++) { lo = Math.min(lo, c[i].l, bb[i][0]); hi = Math.max(hi, c[i].h, bb[i][1]); vmax = Math.max(vmax, c[i].v); }
+  const pad = (hi - lo) * 0.05 || hi * 0.01; lo -= pad; hi += pad;
+  const R = Math.max(54, price(hi).length * 6.5 + 12), step = (W - L - R) / n;
+  const x = i => L + (i - from + 0.5) * step;
+  const y = v => T + (hi - v) / (hi - lo) * 230;
+  const yv = v => 300 - (vmax ? v / vmax * 46 : 0);
+  const yr = v => 318 + (100 - v) / 100 * 58;
+  const path = (f, fy = y) => { let s = ''; for (let i = from; i < c.length; i++) s += (s ? 'L' : 'M') + x(i).toFixed(1) + ' ' + fy(f(i)).toFixed(1); return s; };
+  const line = (dd, col, w = 2, extra = '') => `<path d="${dd}" fill="none" stroke="var(${col})" stroke-width="${w}" stroke-linejoin="round" ${extra}/>`;
+  const text = (tx, ty, t, anchor = 'start') => `<text x="${tx}" y="${ty}" font-size="11" fill="var(--ink2)" text-anchor="${anchor}">${t}</text>`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Mum grafiği, hacim ve RSI">`;
+  for (let k = 0; k < 4; k++) { const v = lo + (hi - lo) * (k + 0.5) / 4; s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>` + text(W - R + 6, y(v) + 4, price(v)); }
+  s += line(path(i => bb[i][0]), '--ink2', 1, 'stroke-dasharray="3 3"') + line(path(i => bb[i][1]), '--ink2', 1, 'stroke-dasharray="3 3"');
+  const bw = Math.max(1.5, step - 2);
+  for (let i = from; i < c.length; i++) {
+    const k = c[i], col = k.c >= k.o ? '--good' : '--bad';
+    s += `<line x1="${x(i)}" x2="${x(i)}" y1="${y(k.h)}" y2="${y(k.l)}" stroke="var(${col})"/><rect x="${x(i) - bw / 2}" y="${y(Math.max(k.o, k.c))}" width="${bw}" height="${Math.max(1, Math.abs(y(k.o) - y(k.c)))}" fill="var(${col})"/>`;
+    s += `<rect x="${x(i) - bw / 2}" y="${yv(k.v)}" width="${bw}" height="${300 - yv(k.v)}" fill="var(${col})" opacity="0.5"/>`;
+  }
+  s += line(path(i => vw[i]), '--s3') + line(path(i => d.e50[i]), '--s2') + line(path(i => d.e20[i]), '--s1');
+  const mark = (i, up) => { if (i < from) return; const px = x(i), py = up ? y(c[i].l) + 12 : y(c[i].h) - 12; s += `<path d="M${px} ${py + (up ? -6 : 6)}l5 ${up ? 9 : -9}h-10z" fill="var(${up ? '--good' : '--bad'})" stroke="var(--card)" stroke-width="1.5"/>`; };
   for (const t of res.trades) { mark(t.ei, true); mark(t.xi, false); }
   if (res.open) mark(res.open.ei, true);
-  for (const i of [from, from + Math.floor(n / 2), c.length - 1]) s += `<text x="${x(i)}" y="${H - 4}" font-size="11" fill="var(--ink2)" text-anchor="${i === from ? 'start' : i === c.length - 1 ? 'end' : 'middle'}">${day(c[i].t)}</text>`;
-  s += `<line id="cross" y1="${T}" y2="${H - B}" stroke="var(--ink2)" style="display:none"/></svg>`;
+  s += text(W - R + 6, 290, 'Hacim');
+  for (const v of [30, 70]) s += `<line x1="${L}" x2="${W - R}" y1="${yr(v)}" y2="${yr(v)}" stroke="var(--line)"/>` + text(W - R + 6, yr(v) + 4, v);
+  s += line(path(i => d.rsi[i], yr), '--ink', 1.5) + text(L, 314, 'RSI 14');
+  for (const i of [from, from + Math.floor(n / 2), c.length - 1]) s += text(x(i), H - 4, day(c[i].t), i === from ? 'start' : i === c.length - 1 ? 'end' : 'middle');
+  s += `<line id="cross" y1="${T}" y2="376" stroke="var(--ink2)" style="display:none"/></svg>`;
   $('svg').innerHTML = s;
   $('tip').style.display = 'none';
   $('chart').onpointermove = $('chart').onpointerdown = ev => {
     const box = $('chart').getBoundingClientRect();
-    const i = Math.max(from, Math.min(c.length - 1, from + Math.round((ev.clientX - box.left - L) / (W - L - R) * (n - 1))));
+    const i = Math.max(from, Math.min(c.length - 1, from + Math.floor((ev.clientX - box.left - L) / step)));
     const cross = $('cross'); cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.style.display = '';
     const tip = $('tip'); tip.style.display = 'block';
-    tip.innerHTML = `${when(c[i].t)}<br>Fiyat <b>${price(c[i].c)}</b><br>EMA 20 ${price(d.e20[i])}<br>EMA 50 ${price(d.e50[i])}`;
-    tip.style.left = (x(i) > W / 2 ? x(i) - tip.offsetWidth - 8 : x(i) + 8) + 'px';
+    tip.innerHTML = `${when(c[i].t)}<br>Açılış ${price(c[i].o)} · Kapanış <b>${price(c[i].c)}</b><br>Yüksek ${price(c[i].h)} · Düşük ${price(c[i].l)}<br>RSI ${num(d.rsi[i], 1)} · Hacim ${money(c[i].v)}`;
+    tip.style.left = Math.max(0, x(i) > W / 2 ? x(i) - tip.offsetWidth - 8 : x(i) + 8) + 'px';
   };
   $('chart').onpointerleave = () => { $('tip').style.display = 'none'; $('cross').style.display = 'none'; };
+}
+
+function renderLuck(trades) {
+  if (trades.length < 10) { $('luck').innerHTML = `<div class="muted">Yalnızca ${trades.length} işlem var; en az 10 gerekir.</div>`; return; }
+  const r = trades.map(tradeReturn), b = bootstrap(r);
+  const top = b.out[Math.floor(b.out.length * 0.99)], bottom = b.out[0], span = top - bottom || 1;
+  const bins = new Array(24).fill(0);
+  for (const v of b.out) bins[Math.min(23, Math.floor((v - bottom) / span * 24))]++;
+  const max = Math.max(...bins), W = 300, H = 70;
+  const bars = bins.map((q, k) => { const h = q / max * H; return `<rect x="${k * W / 24 + 1}" y="${H - h}" width="${W / 24 - 2}" height="${h}" rx="2" fill="var(${bottom + (k + 0.5) * span / 24 > 0 ? '--good' : '--bad'})"/>`; }).join('');
+  const last = r.slice(-10), recent = last.reduce((a, v) => a + v, 0) / last.length;
+  $('luck').innerHTML = `<div class="muted">İşlemler 2000 kez rastgele yeniden örneklendi.</div>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;margin:8px 0" role="img" aria-label="Olası sonuçların dağılımı">${bars}</svg>
+    <table>
+      <tr><td>Kârla biten deneme</td><td><b>%${num(b.pProfit * 100, 0)}</b></td></tr>
+      <tr><td>Sonuçların %90'ı</td><td><b>${pct(b.p5)} … ${pct(b.p95)}</b></td></tr>
+      <tr><td>Son 10 işlemin ortalaması</td><td><b>${pct(recent)}</b></td></tr>
+    </table>
+    <p class="note">${b.p5 <= 0 ? 'Kötü senaryoda zarar var: sonuç şanstan ayırt edilemiyor.' : 'Kötü senaryo bile artıda. Yine de geleceği garanti etmez.'}${recent < 0 ? ' Son 10 işlem zararda: kural zayıflıyor olabilir.' : ''}</p>`;
+}
+
+/* ---- futures (public data) ---- */
+let futures = null, futReq = 0, lastSize = null;
+async function fut(path) {
+  const r = await fetch('https://fapi.binance.com' + path);
+  if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status });
+  return r.json();
+}
+async function loadFutures() {
+  const id = ++futReq, spot = sym;
+  let p = null, name = null, missing = 0;
+  for (const cand of [spot, '1000' + spot]) {
+    try { p = await fut('/fapi/v1/premiumIndex?symbol=' + encodeURIComponent(cand)); name = cand; break; }
+    catch (e) { if (e.status === 400) missing++; else break; }
+  }
+  let oi = null, ls = null;
+  if (p) {
+    const q = encodeURIComponent(name);
+    const [a, b] = await Promise.allSettled([fut(`/futures/data/openInterestHist?symbol=${q}&period=1h&limit=25`), fut(`/futures/data/globalLongShortAccountRatio?symbol=${q}&period=1h&limit=1`)]);
+    if (a.status === 'fulfilled' && a.value.length > 1) oi = a.value;
+    if (b.status === 'fulfilled' && b.value.length) ls = b.value[0];
+  }
+  if (id !== futReq) return;
+  futures = p ? { rate: +p.lastFundingRate, next: +p.nextFundingTime, oi, ls } : { none: missing === 2 };
+  renderFutures();
+}
+function renderFutures() {
+  if (!futures) { $('fut').textContent = 'Yükleniyor…'; return; }
+  if (futures.rate === undefined) { $('fut').textContent = futures.none ? 'Bu coin için Binance futures verisi yok.' : 'Futures verisi alınamadı.'; return; }
+  const { rate, next, oi, ls } = futures;
+  let rows = `<tr><td>Funding rate<br><small>${rate >= 0 ? "long'lar öder" : "short'lar öder"}</small></td><td><b>%${num(rate * 100, 4)}</b><br><small>sonraki ${new Date(next).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</small></td></tr>`;
+  if (lastSize) rows += `<tr><td>Hesaplanan pozisyona etkisi<br><small>tek ödeme</small></td><td><b>${rate > 0 ? '−' : '+'}${num(Math.abs(rate) * lastSize)} USDT</b></td></tr>`;
+  if (oi) { const a = +oi[0].sumOpenInterestValue, b = +oi[oi.length - 1].sumOpenInterestValue; rows += `<tr><td>Open interest<br><small>24 saatte ${pct(b / a - 1)}</small></td><td><b>${money(b)} USDT</b></td></tr>`; }
+  if (ls) rows += `<tr><td>Hesapların yönü</td><td><b>%${num(ls.longAccount * 100, 0)} long · %${num(ls.shortAccount * 100, 0)} short</b></td></tr>`;
+  $('fut').innerHTML = `<table>${rows}</table>`;
+}
+
+/* ---- timeframes ---- */
+async function loadFrames() {
+  const s = sym;
+  const rows = await Promise.all([['1h', '1 saat'], ['4h', '4 saat'], ['1d', 'Günlük']].map(async ([tf, label]) => {
+    try {
+      const c = (await api(`/api/v3/klines?symbol=${encodeURIComponent(s)}&interval=${tf}&limit=200`)).map(toCandle).filter(k => k.ct < Date.now());
+      if (c.length < 60) return `<tr><td>${label}</td><td colspan="2">yetersiz veri</td></tr>`;
+      const d = indicators(c), i = c.length - 1, up = d.e20[i] > d.e50[i];
+      return `<tr><td>${label}</td><td class="${up ? 'yes' : 'no'}">${up ? '▲ yukarı' : '▼ aşağı'}</td><td>${num(d.rsi[i], 1)}</td></tr>`;
+    } catch (e) { return `<tr><td>${label}</td><td colspan="2">alınamadı</td></tr>`; }
+  }));
+  if (s === sym) $('frames').innerHTML = '<tr><th>Süre</th><th>Yön</th><th>RSI</th></tr>' + rows.join('');
+}
+
+/* ---- signal log ---- */
+let log = [];
+try { log = JSON.parse(localStorage.getItem('kab_log')) || []; } catch (e) {}
+function record(state) {
+  if (state !== 'AL SİNYALİ' && state !== 'ÇIK') return;
+  const k = sym + '|' + $('tf').value, bar = data.c[data.c.length - 1].ct;
+  if (log.some(x => x.k === k && x.s === state && x.bar === bar)) return;
+  log = [{ k, s: state, bar, t: Date.now(), p: fresh() ? live.p : data.c[data.c.length - 1].c }, ...log].slice(0, 50);
+  try { localStorage.setItem('kab_log', JSON.stringify(log)); } catch (e) {}
+  renderLog();
+}
+function renderLog() {
+  $('log').innerHTML = log.length ? '<tr><th>Zaman</th><th>Coin</th><th>Durum</th><th>Fiyat</th></tr>' + log.slice(0, 12).map(x => {
+    const [s, tf] = x.k.split('|');
+    return `<tr><td>${when(x.t)}</td><td>${esc(base(s))} ${esc(tf)}</td><td>${esc(x.s)}</td><td>${price(x.p)}</td></tr>`;
+  }).join('') : '<tr><td class="muted">Henüz sinyal yok.</td></tr>';
+}
+
+/* ---- scanner ---- */
+const STABLE = new Set(['USDC', 'FDUSD', 'TUSD', 'USDP', 'DAI', 'EUR', 'EURI', 'AEUR', 'USD1', 'USDE', 'XUSD', 'BFUSD', 'PYUSD', 'RLUSD', 'USDS']);
+async function scan() {
+  const btn = $('scanBtn'); btn.disabled = true; $('scanList').replaceChildren(); $('scanInfo').textContent = 'Hazırlanıyor…';
+  if (!coins.length) await loadCoins();
+  const queue = coins.filter(x => !STABLE.has(base(x.s))).slice(0, 50), total = queue.length, tf = $('tf').value, use = [...active], out = [];
+  let done = 0, failed = 0;
+  await Promise.all(Array.from({ length: 5 }, async () => {
+    while (queue.length) {
+      const x = queue.shift();
+      try {
+        const c = (await api(`/api/v3/klines?symbol=${encodeURIComponent(x.s)}&interval=${tf}&limit=500`)).map(toCandle).filter(k => k.ct < Date.now());
+        if (c.length >= 100) {
+          const d = indicators(c), res = run(c, d, use), i = c.length - 1, ok = checks(i, c, d, use);
+          out.push({ s: x.s, price: c[i].c, score: ok.filter(Boolean).length, of: ok.length, state: res.open ? (res.open.exitNext ? 'ÇIK' : 'POZİSYONDA') : res.pending !== null ? 'AL' : 'BEKLE' });
+        }
+      } catch (e) { failed++; }
+      $('scanInfo').textContent = `${++done}/${total} tarandı…`;
+    }
+  }));
+  btn.disabled = false; btn.textContent = 'Yeniden tara';
+  const buy = out.filter(o => o.state === 'AL'), near = out.filter(o => o.state === 'BEKLE').sort((a, b) => b.score - a.score).slice(0, 10);
+  $('scanInfo').textContent = total ? `${tf === '1d' ? 'Günlük' : tf === '4h' ? '4 saatlik' : '1 saatlik'} · ${buy.length} coin'de yeni AL sinyali${failed ? ` · ${failed} coin alınamadı` : ''}` : 'Coin listesi alınamadı.';
+  const item = o => {
+    const b = document.createElement('button'), left = document.createElement('span'), right = document.createElement('span');
+    b.type = 'button'; left.textContent = base(o.s); right.textContent = `${price(o.price)} · ${o.score}/${o.of}`;
+    if (o.state === 'AL') right.className = 'yes';
+    b.append(left, right); b.onclick = () => { pick(o.s); showTab('sinyal'); window.scrollTo(0, 0); };
+    return b;
+  };
+  const head = t => { const h = document.createElement('h2'); h.textContent = t; return h; };
+  $('scanList').replaceChildren(...(buy.length ? [head('Yeni AL sinyali'), ...buy.map(item)] : []), ...(near.length ? [head("AL'a en yakın (henüz sinyal yok)"), ...near.map(item)] : []));
+}
+
+/* ---- tabs ---- */
+function showTab(name) {
+  for (const el of document.querySelectorAll('section[data-tab]')) el.hidden = el.dataset.tab !== name;
+  for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-selected', b.dataset.go === name);
+  try { localStorage.setItem('kab_tab', name); } catch (e) {}
+  if (name === 'grafik') { renderChart(); loadFrames(); }
 }
 
 function renderTables() {
@@ -402,6 +728,11 @@ function renderTables() {
   const split = WARMUP + Math.floor((c.length - WARMUP) * 0.7);
   const early = simulate(c, T.filter(t => t.ei < split), 1), late = simulate(c, T.filter(t => t.ei >= split), 1);
   const bhE = hold(c, WARMUP, split), bhL = hold(c, split, c.length);
+  const rules = [['Sade (3 koşul)', []], ...Object.keys(FILTERS).map(k => ['+ ' + FILTERS[k].name, [k]]), ['Hepsi', Object.keys(FILTERS)]];
+  $('abl').innerHTML = '<tr><th>Kural</th><th>İşlem</th><th>Toplam</th><th>Son %30</th></tr>' + rules.map(([name, use]) => {
+    const tr = run(c, data.d, use).trades;
+    return `<tr><td>${name}</td><td>${tr.length}</td><td>${pct(simulate(c, tr, 1).eq - 1)}</td><td>${pct(simulate(c, tr.filter(t => t.ei >= split), 1).eq - 1)}</td></tr>`;
+  }).join('');
   $('range').textContent = `${day(c[WARMUP].t)} – ${day(c[c.length - 1].t)} · ${all.n} kapanmış işlem · ${all.wins} tanesi kârlı`;
   $('bt').innerHTML = `<tr><th></th><th>Bot</th><th>Al-tut</th></tr>
     <tr><td>Toplam sonuç</td><td>${pct(all.eq - 1)}</td><td>${pct(bh.eq - 1)}</td></tr>
@@ -411,6 +742,7 @@ function renderTables() {
   let v = all.eq < 1 ? 'Bu dönemde kural para kaybetti. Bu haliyle gerçek parayla kullanma.' : all.eq < bh.eq ? 'Kural kâr etti ama alıp beklemekten kötü kaldı.' : 'Kural bu dönemde al-tut\'u geçti. Bu, gelecekte de geçeceğini göstermez.';
   if (all.eq >= 1 && (early.eq < 1 || late.eq < 1)) v += ' Dönemlerden birinde zarar var: sonuç tutarlı değil.';
   if (all.n < 30) v += ' İşlem sayısı 30\'dan az; sonuç şansa bağlı olabilir.';
+  if (all.n === 0) v = 'Bu filtrelerle geçmişte hiç işlem oluşmadı. Bir filtreyi kapat.';
   $('verdict').textContent = v;
   $('lev').innerHTML = `<tr><th>Kaldıraç</th><th>Sonunda</th><th>En büyük düşüş</th><th>Sıfırlayan ters hareket</th></tr>` +
     [1, 3, 5, 10, 20].map(L => { const r = simulate(c, T, L); return `<tr><td>${L}x</td><td>${r.liquidated ? '<b class="no">0 (liquidation)</b>' : num(r.eq * 1000, 0) + ' USDT'}</td><td>${pct(-r.dd)}</td><td>${L === 1 ? '—' : '≈ %' + num((1 / L - MMR) * 100, 1)}</td></tr>`; }).join('');
@@ -457,6 +789,8 @@ function showPicker(open) { $('picker').hidden = !open; $('coinBtn').setAttribut
 function pick(s) {
   sym = s; try { localStorage.setItem('kab_sym', s); } catch (e) {}
   $('coinBtn').textContent = base(s) + '/USDT ▾'; showPicker(false); load(true); connect();
+  futures = null; lastSize = null; renderFutures(); loadFutures();
+  if (!$('frames').closest('section').hidden) loadFrames();
 }
 $('coinBtn').onclick = () => {
   const open = $('picker').hidden;
@@ -467,6 +801,20 @@ $('q').oninput = listCoins;
 try { sym = localStorage.getItem('kab_sym') || sym; } catch (e) {}
 $('coinBtn').textContent = base(sym) + '/USDT ▾';
 loadCoins();
+try { const saved = JSON.parse(localStorage.getItem('kab_f')); if (Array.isArray(saved)) active = saved.filter(k => k in FILTERS); } catch (e) {}
+$('filters').innerHTML = Object.entries(FILTERS).map(([k, f]) => `<label><input type="checkbox" value="${k}" ${active.includes(k) ? 'checked' : ''}><span><b>${f.name}</b><small>${f.help}</small></span></label>`).join('');
+$('filters').onchange = () => {
+  active = [...$('filters').querySelectorAll('input:checked')].map(x => x.value);
+  try { localStorage.setItem('kab_f', JSON.stringify(active)); } catch (e) {}
+  if (data) { data.res = run(data.c, data.d, active); render(); }
+};
+setInterval(renderFlow, 1000);
+$('scanBtn').onclick = scan;
+for (const b of document.querySelectorAll('nav button')) b.onclick = () => showTab(b.dataset.go);
+let startTab = 'sinyal';
+try { startTab = localStorage.getItem('kab_tab') || startTab; } catch (e) {}
+showTab(startTab); renderLog(); loadFutures();
+setInterval(loadFutures, 60000);
 window.addEventListener('resize', renderChart);
 load(true);
 setInterval(() => load(false), 60000);
