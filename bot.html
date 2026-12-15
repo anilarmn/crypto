@@ -24,6 +24,12 @@ label input{width:100%;margin-top:2px}
 #yCall{font-size:44px;font-weight:800;line-height:1.2;margin:6px 0 2px}
 #yPrice{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
 #howto ul{padding-left:18px;margin:8px 0 0}
+#mkDir button{flex:1;font-weight:700}
+#mkDir button[aria-pressed="true"]{border:2px solid var(--ink)}
+.mk{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.mk:first-child{border-top:0;margin-top:0;padding-top:0}
+.mkhead{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.mkhead button{border:0;background:none;color:var(--ink2);padding:2px 6px;font-size:13px}
 #durs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 10px}
 #durs button{padding:7px 2px;font-size:13px;line-height:1.35}
 #durs b{display:block;font-size:14px}
@@ -48,7 +54,7 @@ dd{margin:0;color:var(--ink2)}
 #lev td{white-space:nowrap}
 #error{display:none;border-color:var(--bad)}
 nav{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:6px;padding:4px 0 12px}
-nav button{flex:1;padding:8px 2px;font-size:14px}
+nav button{flex:1;padding:8px 0;font-size:13px;white-space:nowrap}
 nav button[aria-selected="true"]{background:var(--ink);color:var(--card);font-weight:700}
 small{color:var(--ink2);font-size:12px}
 #scanList button{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;text-align:left}
@@ -86,6 +92,7 @@ small{color:var(--ink2);font-size:12px}
 <div class="card" id="error"></div>
 <nav role="tablist">
   <button type="button" role="tab" data-go="yon">Yön</button>
+  <button type="button" role="tab" data-go="kayit">Kayıt</button>
   <button type="button" role="tab" data-go="sinyal">Detay</button>
   <button type="button" role="tab" data-go="grafik">Grafik</button>
   <button type="button" role="tab" data-go="test">Test</button>
@@ -137,6 +144,29 @@ small{color:var(--ink2);font-size:12px}
   <h2>Çıkan sinyaller ne oldu?</h2>
   <table id="log"></table>
   <p class="muted">Yalnızca sayfa açıkken, seçili süre için görülen sinyaller yazılır. Sonuç, o coin'i süre dolduktan sonra açınca dolar (1x, masraf sonrası).</p>
+</section>
+
+<section class="card" data-tab="kayit">
+  <h2>Fiyat kaydet</h2>
+  <div class="muted">Coin: <b id="mkCoin" style="color:var(--ink)">BTC</b> · değiştirmek için üstteki listeyi kullan</div>
+  <div class="row" style="margin-top:10px;align-items:flex-end">
+    <label>Kaydedilecek fiyat (USDT)<input id="mkPrice" type="text" inputmode="decimal" autocomplete="off" placeholder="ör. 67500"></label>
+    <button type="button" id="mkNow" style="flex:none;padding:9px 8px">Şu anki</button>
+  </div>
+  <div class="muted" style="margin-bottom:4px">Ne bekliyorsun?</div>
+  <div class="row" id="mkDir">
+    <button type="button" data-d="1" aria-pressed="true">LONG ▲</button>
+    <button type="button" data-d="-1" aria-pressed="false">SHORT ▼</button>
+  </div>
+  <button type="button" id="mkSave" style="width:100%;font-weight:700">Kaydet</button>
+  <div id="mkMsg" role="status" style="margin-top:8px"></div>
+</section>
+
+<section class="card" data-tab="kayit">
+  <h2>Kayıtlar</h2>
+  <div id="mkList"><div class="muted">Henüz kayıt yok.</div></div>
+  <div id="mkSum"></div>
+  <p class="muted">Fiyatlar Binance'in dakikalık verisinden alınır; süre başına ±1 dakika sapabilir. ✓ kâr: yön doğru ve masraftan (%0,20) fazla. ~ masraf: yön doğru ama masraf kârı yedi. ✗ ters: yön yanlış. Kayıtlar yalnızca bu tarayıcıda (ana ekrana eklediysen o uygulamada) tutulur; başka cihazda görünmez.</p>
 </section>
 
 <section class="card" data-tab="sinyal">
@@ -414,6 +444,27 @@ function sizing(capital, riskPct, price, atrNow, L = 1, dir = 1, fee = FEE, mult
   const liq = L > 1 || dir < 0 ? price * (1 - dir * (1 / L - MMR)) : null;
   return { stop, size, margin: size / L, liq, maxL: Math.min(20, Math.max(1, Math.floor(1 / (stopPct + MMR)))), loss: size * lossRate, stopPct };
 }
+/* A typed price: accepts 67500, 67.500,5 and 0,0123. NaN when unreadable. */
+function parsePrice(t) {
+  t = t.trim().replace(/\s/g, '');
+  if (t.includes(',') && t.includes('.')) t = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
+  else t = t.replace(',', '.');
+  return /^(\d+\.?\d*|\.\d+)$/.test(t) ? +t : NaN;
+}
+/* Price at time T from 1 minute candles sorted by time; null when unknown. */
+function priceAt(rows, T, now) {
+  if (T > now) return null;
+  let k = null;
+  for (const x of rows) { if (x.t <= T) k = x; else break; }
+  return k ? (k.t + 60000 > T ? k.o : k.c) : null;
+}
+function extremes(rows, from, to, p0) {
+  let hi = p0, lo = p0;
+  for (const x of rows) if (x.t >= from && x.t < to) { hi = Math.max(hi, x.h); lo = Math.min(lo, x.l); }
+  return { hi, lo };
+}
+/* 2 profit after costs, 1 right direction but costs ate it, 0 wrong. */
+const verdict = (dir, move) => dir * move > COST ? 2 : dir * move > 0 ? 1 : 0;
 /* Direction on a closed candle: 1 up, -1 down, 0 unclear. */
 function trend(i, c, d) {
   if (d.e20[i] > d.e50[i] && c[i].c > d.e20[i] && d.rsi[i] > 50 && d.rsi[i] < 70) return 1;
@@ -473,7 +524,7 @@ const pct = v => (v > 0 ? '+' : v < 0 ? '−' : '') + '%' + num(Math.abs(v * 100
 const when = t => new Date(t).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
 const day = t => new Date(t).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: '2-digit' });
 let active = Object.keys(FILTERS), book = null, flow = new Map(), flowStart = 0;
-let fast = null, outlook = null, hreq = 0, busy = 0, tried = 0, lastDir = 1;
+let fast = null, outlook = null, hreq = 0, busy = 0, tried = 0, lastDir = 1, mkTouched = false, mkDir = 1, markBusy = false;
 let sym = 'BTCUSDT', coins = [], data = null, request = 0, live = null, ws = null, retry = null, seen = 0;
 const base = x => x.slice(0, -4);
 const fresh = () => live !== null && Date.now() - live.at < 60000;
@@ -547,6 +598,7 @@ function paintLive() {
   $('livePrice').textContent = fresh() ? price(live.p) + ' USDT' : '—';
   $('liveInfo').textContent = fresh() ? `Canlı · 24 saatte ${pct(live.p / live.open - 1)}${Date.now() - live.at > 5000 ? ` · ${Math.round((Date.now() - live.at) / 1000)} sn önce` : ''}` : 'Canlı fiyat bağlantısı bekleniyor…';
   $('yPrice').textContent = `${base(sym)} ${fresh() ? price(live.p) + ' USDT' : '—'}`;
+  if (!mkTouched && fresh() && !$('mkPrice').value) $('mkPrice').value = rawPrice(live.p);
   renderState(); renderSizing();
 }
 
@@ -852,6 +904,89 @@ async function loadFrames() {
   if (s === sym) $('frames').innerHTML = '<tr><th>Süre</th><th>Yön</th><th>RSI</th></tr>' + rows.join('');
 }
 
+/* ---- saved prices ---- */
+const MARK_CP = [[20, '20 dk'], [60, '1 sa'], [120, '2 sa'], [240, '4 sa'], [1440, '24 sa']], DAY = 1440 * 60000;
+let marks = [];
+try { marks = JSON.parse(localStorage.getItem('kab_marks')) || []; } catch (e) {}
+const saveMarks = () => { try { localStorage.setItem('kab_marks', JSON.stringify(marks)); } catch (e) {} };
+function rawPrice(v) { return v.toLocaleString('en-US', { useGrouping: false, maximumSignificantDigits: 8 }); }
+async function nowPrice(s) {
+  if (s === sym && fresh()) return live.p;
+  return +(await api('/api/v3/ticker/price?symbol=' + encodeURIComponent(s))).price;
+}
+async function saveMark() {
+  const msg = t => { $('mkMsg').textContent = t; }, p0 = parsePrice($('mkPrice').value), s = sym;
+  if (!(p0 > 0)) return msg('Geçerli bir fiyat gir.');
+  $('mkSave').disabled = true;
+  try {
+    let cur = null;
+    try { cur = await nowPrice(s); } catch (e) {}
+    if (cur > 0 && Math.abs(p0 / cur - 1) > 0.3) return msg(`Girdiğin fiyat şu anki fiyattan (${price(cur)}) çok farklı. Nokta ve virgülü kontrol et.`);
+    const t = Date.now();
+    marks = [{ id: t, s, p0, dir: mkDir, t, cp: {}, hi: p0, lo: p0 }, ...marks].slice(0, 40);
+    saveMarks(); renderMarks();
+    msg(`Kaydedildi: ${base(s)} · ${mkDir > 0 ? 'LONG' : 'SHORT'} · ${price(p0)} · ${clock(t)}`);
+    refreshMarks();
+  } finally { $('mkSave').disabled = false; }
+}
+async function marksFetch(m) {
+  const end = Math.min(Date.now(), m.t + DAY + 60000);
+  let rows = [], from = Math.floor(m.t / 60000) * 60000;
+  for (let p = 0; p < 2 && from < end; p++) {
+    const r = await api(`/api/v3/klines?symbol=${encodeURIComponent(m.s)}&interval=1m&startTime=${from}&endTime=${end}&limit=1000`);
+    rows = rows.concat(r.map(toCandle));
+    if (r.length < 1000) break;
+    from = r[r.length - 1][0] + 60000;
+  }
+  return rows;
+}
+function marksApply(m, rows) {
+  const now = Date.now();
+  for (const [min] of MARK_CP) if (m.cp[min] === undefined) {
+    const v = priceAt(rows, m.t + min * 60000, now);
+    if (v !== null) m.cp[min] = v;
+  }
+  const e = extremes(rows, Math.floor(m.t / 60000) * 60000 + 60000, m.t + DAY, m.p0);
+  m.hi = e.hi; m.lo = e.lo;
+  m.done = now >= m.t + DAY + 60000;
+  if (m.done) { for (const [min] of MARK_CP) if (m.cp[min] === undefined) m.cp[min] = null; delete m.last; }
+  else if (rows.length) m.last = rows[rows.length - 1].c;
+}
+async function refreshMarks() {
+  if (markBusy) return;
+  const todo = marks.filter(m => !m.done);
+  if (!todo.length) return;
+  markBusy = true;
+  try { for (const m of todo) { try { marksApply(m, await marksFetch(m)); } catch (e) {} } }
+  finally { markBusy = false; }
+  saveMarks(); renderMarks();
+}
+const VERDICT = [['✗', 'no', 'ters'], ['~', '', 'masraf'], ['✓', 'yes', 'kâr']];
+function markCard(m) {
+  const now = Date.now(), mv = v => v / m.p0 - 1;
+  const cell = v => { const [mark, cls, word] = VERDICT[verdict(m.dir, mv(v))]; return `<td>${price(v)}</td><td class="${cls}">${pct2(mv(v))}</td><td class="${cls}">${mark} ${word}</td>`; };
+  const rows = MARK_CP.map(([min, label]) => {
+    const T = m.t + min * 60000, v = m.cp[min];
+    if (typeof v === 'number') return `<tr><td>${label}</td>${cell(v)}</tr>`;
+    return `<tr><td>${label}</td><td colspan="3" class="muted" style="text-align:left">${v === null ? 'veri yok' : T > now ? until(T) + "'de" : 'alınıyor…'}</td></tr>`;
+  });
+  if (!m.done && typeof m.last === 'number') rows.unshift(`<tr><td><b>Şu an</b></td>${cell(m.last)}</tr>`);
+  return `<div class="mk"><div class="mkhead"><div><b>${esc(base(m.s))}</b> <b class="${m.dir > 0 ? 'yes' : 'no'}">${m.dir > 0 ? 'LONG ▲' : 'SHORT ▼'}</b> · ${price(m.p0)} USDT</div><button type="button" data-del="${m.id}">Sil</button></div>
+    <div class="muted">${when(m.t)}</div>
+    <table><tr><th>Süre</th><th>Fiyat</th><th>Değişim</th><th>Sonuç</th></tr>${rows.join('')}</table>
+    <div class="muted">${m.t + 60000 > now ? '' : `En yüksek ${price(m.hi)} (${pct2(mv(m.hi))}) · en düşük ${price(m.lo)} (${pct2(mv(m.lo))})`}</div></div>`;
+}
+function renderMarks() {
+  $('mkList').innerHTML = marks.length ? marks.map(markCard).join('') : '<div class="muted">Henüz kayıt yok.</div>';
+  const rows = MARK_CP.map(([min, label]) => {
+    const got = marks.filter(m => typeof m.cp[min] === 'number');
+    if (!got.length) return '';
+    const right = got.filter(m => verdict(m.dir, m.cp[min] / m.p0 - 1) > 0).length, won = got.filter(m => verdict(m.dir, m.cp[min] / m.p0 - 1) === 2).length;
+    return `<tr><td>${label}</td><td>${right} / ${got.length}</td><td>${won} / ${got.length}</td></tr>`;
+  }).join('');
+  $('mkSum').innerHTML = rows ? `<h2 style="margin-top:14px">Kayıtlarının özeti</h2><table><tr><th>Süre</th><th>Yön doğru</th><th>Masraf sonrası kâr</th></tr>${rows}</table>` : '';
+}
+
 /* ---- scanner ---- */
 const STABLE = new Set(['USDC', 'FDUSD', 'TUSD', 'USDP', 'DAI', 'EUR', 'EURI', 'AEUR', 'USD1', 'USDE', 'XUSD', 'BFUSD', 'PYUSD', 'RLUSD', 'USDS']);
 async function scan() {
@@ -891,7 +1026,8 @@ async function scan() {
 function showTab(name) {
   for (const el of document.querySelectorAll('section[data-tab]')) el.hidden = el.dataset.tab !== name;
   for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-selected', b.dataset.go === name);
-  $('tf').hidden = name === 'yon' || name === 'tarama';
+  $('tf').hidden = name === 'yon' || name === 'tarama' || name === 'kayit';
+  if (name === 'kayit') { renderMarks(); refreshMarks(); }
   try { localStorage.setItem('kab_tab2', name); } catch (e) {}
   if (name === 'grafik') { renderChart(); loadFrames(); }
 }
@@ -967,7 +1103,7 @@ function listCoins() {
 function showPicker(open) { $('picker').hidden = !open; $('coinBtn').setAttribute('aria-expanded', open); }
 function pick(s) {
   sym = s; try { localStorage.setItem('kab_sym', s); } catch (e) {}
-  $('coinBtn').textContent = base(s) + '/USDT ▾'; showPicker(false); load(true); connect();
+  $('coinBtn').textContent = base(s) + '/USDT ▾'; $('mkCoin').textContent = base(s); $('mkPrice').value = ''; mkTouched = false; $('mkMsg').textContent = ''; showPicker(false); load(true); connect();
   futures = null; lastSize = null; renderFutures(); loadFutures();
   fast = null; outlook = null; $('durs').innerHTML = ''; $('yCost').hidden = true; $('yCall').textContent = '…'; $('yWhy').textContent = 'Geçmiş veriler yükleniyor…'; $('yTrend').textContent = '—'; for (const k of ['yHist', 'yTime', 'sizing']) $(k).innerHTML = ''; paintLive(); loadFast(true);
   if (!$('frames').closest('section').hidden) loadFrames();
@@ -979,7 +1115,7 @@ $('coinBtn').onclick = () => {
 };
 $('q').oninput = listCoins;
 try { sym = localStorage.getItem('kab_sym') || sym; } catch (e) {}
-$('coinBtn').textContent = base(sym) + '/USDT ▾';
+$('coinBtn').textContent = base(sym) + '/USDT ▾'; $('mkCoin').textContent = base(sym);
 loadCoins();
 try { const saved = JSON.parse(localStorage.getItem('kab_f')); if (Array.isArray(saved)) active = saved.filter(k => k in FILTERS); } catch (e) {}
 $('filters').innerHTML = Object.entries(FILTERS).map(([k, f]) => `<label><input type="checkbox" value="${k}" ${active.includes(k) ? 'checked' : ''}><span><b>${f.name}</b><small>${f.help}</small></span></label>`).join('');
@@ -1000,6 +1136,24 @@ load(true);
 setInterval(() => load(false), 60000);
 loadFast(true);
 setInterval(tick, 2000);
+$('mkPrice').oninput = () => { mkTouched = true; };
+$('mkNow').onclick = async () => {
+  try { const v = await nowPrice(sym); $('mkPrice').value = rawPrice(v); mkTouched = true; $('mkMsg').textContent = ''; } catch (e) { $('mkMsg').textContent = 'Fiyat alınamadı.'; }
+};
+$('mkDir').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  mkDir = +b.dataset.d;
+  for (const x of $('mkDir').children) x.setAttribute('aria-pressed', x === b);
+};
+$('mkSave').onclick = saveMark;
+$('mkList').onclick = e => {
+  const b = e.target.closest('[data-del]');
+  if (!b || !confirm('Bu kayıt silinsin mi?')) return;
+  marks = marks.filter(m => String(m.id) !== b.dataset.del); saveMarks(); renderMarks();
+};
+setInterval(() => { if (!document.hidden && !$('mkList').closest('section').hidden) refreshMarks(); }, 20000);
+refreshMarks();
 </script>
 </body>
 </html>
